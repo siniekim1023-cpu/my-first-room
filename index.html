@@ -23,14 +23,23 @@
     <p>연습용 집에서 가구 배치 감을 익히고, 진짜 내 방과 가고 싶은 방을 미리 꾸며 보세요.</p>
     <button id="goPrac" class="door"><b>배치 연습</b><span>흔한 집부터 특이한 집까지, 랜덤으로 나온 집을 꾸미고 자취 유형을 확인해요.</span></button>
     <button id="goMine" class="door main"><b>나의 방</b><span id="mineNote">내 방 구조와 내 가구를 실제 치수로 넣어 꾸며요.</span></button>
+    <button id="goMart" class="door"><b>가구점</b><span id="martNote"></span></button>
     <button id="resume" class="line" hidden>연습하던 방 이어서 하기</button>
     <button class="line next" hidden>다음 사람</button>
   </div>
   <div id="hero" role="img" aria-label="같은 방을 반은 일러스트로, 반은 평면도로 그린 그림"><svg id="heroA"></svg><svg id="heroB"></svg></div>
 </main>
 
+<main id="mart" hidden>
+  <header><button id="martBack" class="line" aria-label="뒤로">←</button><h2>가구점</h2><p><span>내 예산</span> <span id="won" class="num"></span></p></header>
+  <p id="martSay" class="say" aria-live="polite"></p>
+  <section><h3>내 예산 모으기</h3><ul id="earn"></ul></section>
+  <section><h3>예쁜 가구</h3><div id="goods"></div></section>
+  <small>내 예산은 이 게임 안에서만 쓰는 돈이에요. 진짜 돈으로 바꿀 수 없어요.</small>
+</main>
+
 <main id="pick" hidden>
-  <header><button class="line back">처음으로</button><h2>배치 연습</h2></header>
+  <header><button class="line back" aria-label="뒤로">←</button><h2>배치 연습</h2></header>
   <section>
     <h3>나는 이런 방이 필요해요</h3>
     <p>고른 것에 맞춰 방을 살펴봐요. 직접 더하거나 빼도 돼요.</p>
@@ -46,7 +55,7 @@
 </main>
 
 <main id="hub" hidden>
-  <header><button class="line back">처음으로</button><h2>나의 방</h2></header>
+  <header><button class="line back" aria-label="뒤로">←</button><h2>나의 방</h2></header>
   <section><h3>진짜 내 방</h3><p>지금 살거나 이사 갈 방을 실제 크기로 만들어요.</p><div id="slotReal" class="cards"></div></section>
   <section><h3>드림룸</h3><p>언젠가 살고 싶은 방을 두 개까지 꾸며요. 더 만드는 기능은 준비 중이에요.</p><div id="slotDream" class="cards"></div></section>
 </main>
@@ -65,16 +74,11 @@
 
 <main id="edit" class="work" hidden>
   <header><button id="eBack" class="line">나의 방</button><h2>방 구조</h2><p id="eArea" class="num"></p></header>
-  <section class="stage"><svg id="blue" tabindex="0" aria-label="내 방 구조. 문, 창문, 욕실을 끌어서 옮겨요."></svg></section>
+  <section class="stage"><svg id="blue" tabindex="0" aria-label="내 방 구조. 벽, 문, 창문, 욕실, 콘센트를 끌어서 옮겨요."></svg></section>
   <aside>
     <p id="eSay" class="say" aria-live="polite"></p>
     <div class="go"><label id="ePhoto" class="file"><span>평면도 사진 넣기</span><input id="eFile" type="file" accept="image/*"></label><button id="eNoPhoto" class="soft" hidden>사진 빼기</button></div>
-    <div class="fields">
-      <label class="wide">방 이름<input id="eTitle" maxlength="14" autocomplete="off"></label>
-      <label>방 가로 (cm)<input id="eW" type="number" inputmode="numeric" min="150" max="1000"></label>
-      <label>방 세로 (cm)<input id="eH" type="number" inputmode="numeric" min="150" max="1000"></label>
-      <label class="wide">비슷한 구조에서 시작<select id="eBase"></select></label>
-    </div>
+    <div id="eShape"><h3>방 모양</h3><div id="shapes" class="chips"></div><button id="shapeGo" class="soft"></button></div>
     <div id="eSel" hidden>
       <h3 id="eName"></h3>
       <div class="fields">
@@ -85,8 +89,14 @@
       </div>
       <div class="go"><button id="eRot" class="soft"></button><button id="eDel" class="soft">빼기</button></div>
     </div>
-    <div><h3>구조 더하기</h3><div id="eAdd" class="chips"></div></div>
-    <div><h3>이 방에서 꼭 필요한 것</h3><div id="eNeeds" class="chips"></div></div>
+    <div class="fields">
+      <label class="wide">방 이름<input id="eTitle" maxlength="14" autocomplete="off"></label>
+      <label>방 가로 (cm)<input id="eW" type="number" inputmode="numeric" min="150" max="1000"></label>
+      <label>방 세로 (cm)<input id="eH" type="number" inputmode="numeric" min="150" max="1000"></label>
+      <label class="wide">비슷한 구조에서 시작<select id="eBase"></select></label>
+    </div>
+    <div class="calm"><h3>구조 더하기</h3><div id="eAdd" class="chips"></div></div>
+    <div class="calm"><h3>이 방에서 꼭 필요한 것</h3><div id="eNeeds" class="chips"></div></div>
     <div class="go"><button id="eUndo" class="soft">되돌리기</button><button id="eDone" class="main">가구 놓으러 가기</button></div>
   </aside>
 </main>
@@ -97,7 +107,7 @@
     <div id="views" class="seg" role="group" aria-label="보기 방식"><button data-v="art">일러스트</button><button data-v="plan">평면도</button></div>
     <svg id="plan" tabindex="0" aria-label="방. 엔터로 가구를 고르고 화살표로 옮기고 R로 돌려요."></svg>
     <div id="tools">
-      <button id="rot">돌리기</button><button id="resize">크기 바꾸기</button><button id="del">빼기</button><button id="undo">되돌리기</button><button id="flow" aria-pressed="false">동선 보기</button>
+      <button id="rot">돌리기</button><button id="resize">크기 바꾸기</button><button id="del">빼기</button><button id="undo">되돌리기</button><button id="flow" aria-pressed="false">동선 보기</button><button id="wire" aria-pressed="false">전선 보기</button>
     </div>
     <div id="dye" class="dots" role="group" aria-label="가구 색"></div>
   </section>
@@ -154,5 +164,5 @@
   <p id="mMsg" aria-live="polite">가로는 앞에서 봤을 때의 폭, 깊이는 벽에서 튀어나오는 길이예요.</p>
   <div class="go"><button type="button" id="mNo" class="soft">취소</button><button type="button" id="mDel" class="soft">목록에서 지우기</button><button id="mOk" class="main"></button></div>
 </form></dialog>
-<script src="data.js"></script><script src="check.js"></script><script src="draw.js"></script><script src="game.js"></script>
+<script src="data.js"></script><script src="shape.js"></script><script src="check.js"></script><script src="draw.js"></script><script src="game.js"></script>
 </body></html>

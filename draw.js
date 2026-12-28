@@ -5,6 +5,7 @@ const circ=(x,y,r,f,more='')=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" 
 const reps=(n,f)=>[...Array(Math.max(0,n|0))].map((_,k)=>f(k)).join('');
 const WOOD='#c98d4f', DARK='#8f5f30', INK='#14204d', RED='#e5383b';
 
+const HEART='M.5 .97C.12 .66 0 .47 0 .28C0 .11 .13 .02 .26 .02C.37 .02 .46 .09 .5 .19C.54 .09 .63 .02 .74 .02C.87 .02 1 .11 1 .28C1 .47 .88 .66 .5 .97z';
 function art(t,c,W,H){
   const w=W/3,h=H/3,sh='#14204d22',base=(f,r=2)=>box(.6,.6,w-1.2,h-1.2,f,r);
   const doors=n=>reps(n-1,k=>box(w*(k+1)/n-.3,1,.6,h-2,sh,0))+reps(n,k=>box(w*(k+.5)/n-2,h-2.2,4,1.2,DARK,.6));
@@ -34,6 +35,15 @@ function art(t,c,W,H){
     case 'lamp': return circ(w/2,h/2,Math.min(w,h)*.9,'#ffe99a55')+circ(w/2,h/2,Math.min(w,h)*.4,c)+circ(w/2,h/2,Math.min(w,h)*.16,'#fff');
     case 'plant': return `<g transform="scale(${w/10} ${h/10})">`+circ(5,5,3,'#ef7f5a')+reps(6,k=>`<ellipse cx="5" cy="2.2" rx="1.7" ry="2.9" fill="${k%2?'#4f9d6c':'#7cc09a'}" transform="rotate(${k*60} 5 5)"/>`)+'</g>';
     case 'mirror': return box(.6,h*.2,w-1.2,h*.5,WOOD)+box(2,h*.34,w-4,h*.24,'#cfe6f7',1);
+    case 'curtain': case 'lace': { const m=Math.max(2,Math.round(w*.3/3)), q=w*.3/m, fold=x=>reps(m,k=>box(x+k*q,.2+(k%2)*.7,q+.3,h-.9,c,Math.min(q/2,1.4))+(t==='lace'?circ(x+(k+.5)*q,h-.6+(k%2)*.3,.75,'#fff'):box(x+k*q+q*.6,.4+(k%2)*.7,q*.25,h-1.3,sh,.3))); return box(0,h/2-.4,w,.8,DARK,.4)+circ(.6,h/2,.9,DARK)+circ(w-.6,h/2,.9,DARK)+fold(.8)+fold(w*.7-.8); }
+    case 'cat': return `<g transform="scale(${w/16} ${h/16})">`+circ(8,8,7.6,c)+circ(8,8,5.8,'#ffffff80')+`<path d="M4.2 8.6a4 3.6 0 1 1 7.6 1.4c-.8 1.9-3.4 2.4-5.4 1.7" fill="#ef9f5a"/><path d="M11.8 10c-.8 2.4-4.6 3-6.6 1.2" fill="none" stroke="#d97f3a" stroke-width="1.5" stroke-linecap="round"/><path d="M4 7.2l-.5-2.9 2 1.1zM7.2 5.6l1-2.5 1.2 2.1z" fill="#ef9f5a"/>`+circ(6,7.4,2.6,'#f5b06e')+`<path d="M4.6 7.3q.5.6 1 0M6.7 7.3q.5.6 1 0" stroke="${INK}" stroke-width=".4" fill="none"/>`+'</g>';
+    case 'moon': return circ(w/2,h/2,Math.min(w,h)*.85,'#ffe99a55')+`<g transform="scale(${w/13} ${h/13})">`+circ(6.5,6.5,5.6,INK)+`<path d="M8.6 2.2a4.6 4.6 0 1 0 2 6.6a3.9 3.9 0 0 1-2-6.6z" fill="${c}"/>`+circ(9.4,4.8,.55,'#fff')+circ(10.4,6.6,.35,'#fff')+'</g>';
+    case 'heart': return `<g transform="scale(${w} ${h})"><path d="${HEART}" fill="${c}"/><g transform="translate(.12 .11) scale(.76)"><path d="${HEART}" fill="none" stroke="#ffffffb0" stroke-width=".035"/></g></g>`;
+    case 'wave': return `<path d="M1 ${h*.5}${reps(5,k=>`q${(w-2)/10} ${k%2?h*.42:-h*.42} ${(w-2)/5} 0`)}V${h*.75}H1z" fill="${c}"/>`+box(w*.12,h*.5,w*.76,h*.18,'#cfe6f7',.8);
+    case 'petal': return `<g transform="scale(${w/26} ${h/26})">`+reps(6,k=>`<ellipse cx="13" cy="6" rx="5.6" ry="6" fill="${c}" transform="rotate(${k*60} 13 13)"/>`)+circ(13,13,6.6,'#ffffff66')+circ(13,13,2.4,'#f2c14e')+plate(8,10.5,'#7cc09a')+'</g>';
+    case 'shell': return `<path d="M${w/2} ${h-1.5}C${w*.2} ${h-2} -.5 ${h*.62} 1 ${h*.34}C2 ${h*.08} ${w*.25} 0 ${w/2} 1C${w*.75} 0 ${w-2} ${h*.08} ${w-1} ${h*.34}C${w+.5} ${h*.62} ${w*.8} ${h-2} ${w/2} ${h-1.5}z" fill="${c}"/>`+reps(5,k=>`<path d="M${w/2} ${h-3}L${w*(.14+k*.18)} ${h*[.22,.1,.07,.1,.22][k]}" stroke="${sh}" stroke-width="1.1"/>`)+`<ellipse cx="${w/2}" cy="${h*.66}" rx="${w*.27}" ry="${h*.2}" fill="#ffffff88"/>`;
+    case 'lp': return base(c)+circ(w*.34,h/2,Math.min(w*.3,h*.42),INK)+circ(w*.34,h/2,Math.min(w,h)*.16,'#ef7f5a')+circ(w*.34,h/2,.5,'#fff')+`<path d="M${w*.68} 2.4V${h*.55}L${w*.5} ${h*.7}" fill="none" stroke="#dfe3ee" stroke-width="1"/>`+box(w*.78,h*.25,w*.16,1.6,'#f2c14e',.6)+box(w*.78,h*.5,w*.16,1.6,'#7cc09a',.6);
+    case 'cloud': return reps(5,k=>circ(w*(.12+k*.19),k%2?5.4:7,k%2?6.2:5.4,'#fff'))+box(.8,5,w-1.6,h-6,'#fff',6)+pillows(8,10)+box(2,22,w-4,h-24.4,c,5)+reps(3,k=>`<g transform="translate(${w*[.18,.56,.26][k]} ${h*[.46,.62,.8][k]})" fill="#ffffffb8"><circle cx="2" cy="2.4" r="2"/><circle cx="4.8" cy="1.6" r="2.6"/><circle cx="7.6" cy="2.5" r="1.9"/></g>`);
     case 'sink': return base('#dfe3ee')+box(4,4,Math.min(13,w*.36),h-9,'#9aa6c4')+circ(4+Math.min(13,w*.36)/2,h/2-.5,1.4,INK)+circ(w-13,h*.36,3,INK)+circ(w-6,h*.62,3,INK);
     case 'fridge': return base('#f7f8fc')+box(1,h-4.5,w-2,.8,'#9aa6c4',0)+box(3,h-3,5,1.3,'#6b7699',.6);
     case 'wash': return base('#f7f8fc')+circ(w/2,h/2,Math.min(w,h)*.32,'#9aa6c4')+circ(w/2,h/2,Math.min(w,h)*.24,'#cfe6f7')+box(3,h-2.8,5,1.2,'#6b7699',.6);
@@ -60,6 +70,15 @@ function symbol(t,w,h,fill){
     case 'lamp': return oval(w/2,h/2,w/2-2,h/2-2,`fill="${fill}" ${s}`)+L(`M${w/2} 2V${h-2}M2 ${h/2}H${w-2}`);
     case 'plant': return oval(w/2,h/2,w/2-2,h/2-2,`fill="${fill}" ${s}`)+L(reps(6,k=>`M${w/2} ${h/2}l${(w/2-3)*Math.cos(k*1.047)} ${(h/2-3)*Math.sin(k*1.047)}`));
     case 'mirror': return R(1,h*.35,w-2,h*.25,0,`fill="${fill}" ${s}`);
+    case 'curtain': case 'lace': { const m=Math.max(2,Math.round(w/16)); return `<rect width="${w}" height="${h}" fill="${fill}"/><path d="M0 ${h/2}${reps(m,k=>`q${w/m/2} ${k%2?h*.9:-h*.9} ${w/m} 0`)}" ${n}/>`; }
+    case 'cat': return oval(w/2,h/2,w/2-1,h/2-1,`fill="${fill}" ${s}`)+oval(w/2,h/2,w*.32,h*.32);
+    case 'moon': return oval(w/2,h/2,w/2-2,h/2-2,`fill="${fill}" ${s}`)+L(`M${w*.62} ${h*.2}A${w*.33} ${h*.33} 0 1 0 ${w*.8} ${h*.62}A${w*.28} ${h*.28} 0 0 1 ${w*.62} ${h*.2}z`);
+    case 'heart': return `<path transform="scale(${w} ${h})" d="${HEART}" fill="${fill}" stroke="${INK}" stroke-width="${2/w}" stroke-dasharray="${7/w} ${5/w}"/>`;
+    case 'wave': return `<path d="M1 ${h*.5}${reps(5,k=>`q${(w-2)/10} ${k%2?h*.42:-h*.42} ${(w-2)/5} 0`)}V${h*.75}H1z" fill="${fill}" ${s}/>`;
+    case 'petal': return reps(6,k=>`<ellipse cx="${w/2}" cy="${h*.24}" rx="${w*.21}" ry="${h*.22}" fill="${fill}" ${s} transform="rotate(${k*60} ${w/2} ${h/2})"/>`)+oval(w/2,h/2,w*.24,h*.24,`fill="${fill}" stroke="none"`);
+    case 'shell': return `<path d="M${w/2} ${h-2}C${w*.2} ${h-4} 1 ${h*.62} 3 ${h*.34}C6 ${h*.08} ${w*.25} 2 ${w/2} 3C${w*.75} 2 ${w-6} ${h*.08} ${w-3} ${h*.34}C${w-1} ${h*.62} ${w*.8} ${h-4} ${w/2} ${h-2}z" fill="${fill}" ${s}/>`+L(reps(5,k=>`M${w/2} ${h-6}L${w*(.14+k*.18)} ${h*[.24,.12,.09,.12,.24][k]}`));
+    case 'lp': return base()+oval(w*.34,h/2,Math.min(w*.3,h*.4),Math.min(w*.3,h*.4))+oval(w*.34,h/2,3,3)+L(`M${w*.68} 7V${h*.55}L${w*.5} ${h*.7}`);
+    case 'cloud': return R(1,1,w-2,h-2,16,`fill="${fill}" ${s}`)+(w>140?R(12,14,w/2-18,34,14,thin)+R(w/2+6,14,w/2-18,34,14,thin):R(14,14,w-28,34,14,thin))+L(`M1 62H${w-1}`);
     case 'sink': return base()+R(10,10,Math.min(42,w*.36),h-24,5,thin)+oval(w-38,h*.36,9,9)+oval(w-17,h*.64,9,9);
     case 'fridge': return base()+L(`M1 1L${w-1} ${h-1}M${w-1} 1L1 ${h-1}`);
     case 'wash': return base()+oval(w/2,h/2,w*.32,h*.32)+oval(w/2,h/2,w*.22,h*.22);
@@ -67,7 +86,7 @@ function symbol(t,w,h,fill){
   }
 }
 const spin=(w,h,r)=>['',`translate(${h} 0) rotate(90)`,`translate(${w} ${h}) rotate(180)`,`translate(0 ${w}) rotate(270)`][r];
-const frame=(R,s)=>[`matrix(1 0 0 -1 0 ${R.H})`,'matrix(0 1 1 0 0 0)','matrix(1 0 0 1 0 0)',`matrix(0 1 -1 0 ${R.W} 0)`][s];
+const frame=(R,s)=>{ const {a,u,n}=walls(R)[s]; return `matrix(${[...u,...n,...a].map(v=>+v.toFixed(4)).join(' ')})`; };
 
 function piece(i,o,key,on){
   const d=def(i), a=rect(i), plan=o.mode==='plan', grow=Math.min(a.w,a.h)<50?8:0;
@@ -80,7 +99,7 @@ function piece(i,o,key,on){
   if(plan&&!o.bare) s+=tag(label(i),a,o.fs,key!=null||d.fix?`${a.w}×${a.h}`:'');
   return s+'</g>';
 }
-const t_shadow=(i,a)=>['rtable','bean','lamp','plant'].includes(i.t)?`<ellipse cx="${a.w/2+4}" cy="${a.h/2+5}" rx="${a.w/2-1}" ry="${a.h/2-1}" fill="#14204d2e"/>`:box(4,5,a.w,a.h,'#14204d2e',8);
+const t_shadow=(i,a)=>['rtable','bean','lamp','plant','cat','moon','petal','shell'].includes(i.t)?`<ellipse cx="${a.w/2+4}" cy="${a.h/2+5}" rx="${a.w/2-1}" ry="${a.h/2-1}" fill="#14204d2e"/>`:box(4,5,a.w,a.h,'#14204d2e',8);
 function tag(name,a,fs,dim){
   const wide=t=>[...t].reduce((n,c)=>n+(c.charCodeAt(0)>255?.95:.58),0), turn=a.h>a.w*1.5&&wide(name)*fs>a.w-6, L=turn?a.h:a.w, T=turn?a.w:a.h;
   const f=Math.min(fs,(L-6)/wide(name),T*.8), two=dim&&T>f*2.5&&wide(dim)*f*.85<L-4; if(f<fs*.42) return '';
@@ -92,8 +111,10 @@ const HALO=`text-anchor="middle" fill="${INK}" stroke="#fff" stroke-width="4" st
 function gaps(R,items,it,skip,fs){
   const a=rect(it), un=!!def(it).under, obs=[...R.blocks,...(it===null?[]:R.fixed),...items.filter((o,k)=>k!==skip&&!!def(o).under===un)].map(rect), mx=a.x+a.w/2,my=a.y+a.h/2;
   const V=obs.filter(o=>o.y<a.y+a.h&&a.y<o.y+o.h), Q=obs.filter(o=>o.x<a.x+a.w&&a.x<o.x+o.w);
-  const l=Math.max(0,...V.filter(o=>o.x+o.w<=a.x).map(o=>o.x+o.w)), r=Math.min(R.W,...V.filter(o=>o.x>=a.x+a.w).map(o=>o.x)), u=Math.max(0,...Q.filter(o=>o.y+o.h<=a.y).map(o=>o.y+o.h)), b=Math.min(R.H,...Q.filter(o=>o.y>=a.y+a.h).map(o=>o.y));
-  return [[l,my,a.x,my],[a.x+a.w,my,r,my],[mx,u,mx,a.y],[mx,a.y+a.h,mx,b]].map(([x,y,X,Y])=>{ const d=X-x+Y-y; return d<5?'':ruler(x,y,X,Y,d,fs*.9,RED); }).join('');
+  // 방 모양의 벽 중에서 가로(k=0) 또는 세로(k=1)로 만나는 곳
+  const far=(k,v)=>walls(R).flatMap(({a,b})=>a[1-k]===b[1-k]||(a[1-k]>v)===(b[1-k]>v)?[]:[a[k]+(b[k]-a[k])*(v-a[1-k])/(b[1-k]-a[1-k])]), X0=far(0,my),Y0=far(1,mx), e=.5;
+  const l=Math.max(...X0.filter(v=>v<=a.x+e),...V.filter(o=>o.x+o.w<=a.x).map(o=>o.x+o.w)), r=Math.min(...X0.filter(v=>v>=a.x+a.w-e),...V.filter(o=>o.x>=a.x+a.w).map(o=>o.x)), u=Math.max(...Y0.filter(v=>v<=a.y+e),...Q.filter(o=>o.y+o.h<=a.y).map(o=>o.y+o.h)), b=Math.min(...Y0.filter(v=>v>=a.y+a.h-e),...Q.filter(o=>o.y>=a.y+a.h).map(o=>o.y));
+  return [[l,my,a.x,my],[a.x+a.w,my,r,my],[mx,u,mx,a.y],[mx,a.y+a.h,mx,b]].map(([x,y,X,Y])=>{ const d=Math.round(X-x+Y-y); return !(d>=5&&d<2000)?'':ruler(x,y,X,Y,d,fs*.9,RED); }).join('');
 }
 const ruler=(x,y,X,Y,d,fs,c=INK)=>{ const v=x===X; return `<g pointer-events="none"><path d="M${x} ${y}L${X} ${Y}${v?`M${x-6} ${y}h12M${X-6} ${Y}h12`:`M${x} ${y-6}v12M${X} ${Y-6}v12`}" stroke="${c}" stroke-width="2" fill="none"/><text x="${(x+X)/2}" y="${(y+Y)/2+fs*.36}" font-size="${fs}" ${c==='#fff'?'text-anchor="middle" fill="#fff" stroke="var(--bg)" stroke-width="10" paint-order="stroke"':HALO.replace(INK,c)}>${d}</text></g>`; };
 
@@ -102,35 +123,50 @@ function putLayer(svg,html){ let L=svg.querySelector('g.layer:not(.held)'); if(!
 // 저장된 사진(data:)을 한 번만 풀어서 주소로 쓴다
 const photoURL=(m=>src=>{ if(!m.has(src)){ const b=atob(src.split(',')[1]); m.set(src,URL.createObjectURL(new Blob([Uint8Array.from(b,c=>c.charCodeAt(0))],{type:'image/jpeg'}))); } return m.get(src); })(new Map());
 
+// 글자를 담은 알약 모양 표시. 실제 길이를 보여 줄 때 쓴다
+const pillW=(t,z)=>[...String(t)].reduce((n,c)=>n+(c.charCodeAt(0)>255?.95:.6),0)*z+z*.9;
+const pill=(x,y,t,z,f=INK)=>{ const w=pillW(t,z); return `<g pointer-events="none">${box(x-w/2,y-z*.75,w,z*1.5,f,z*.75,'stroke="#fff" stroke-width="2"')}<text x="${x}" y="${y+z*.36}" font-size="${z}" text-anchor="middle" fill="#fff">${esc(t)}</text></g>`; };
+const knob=(k,x,y,r,hold,on)=>`<g class="it" data-k="${k}"><circle cx="${x}" cy="${y}" r="${hold}" fill="transparent"/><circle cx="${x}" cy="${y}" r="${r}" fill="${on?RED:'#fff'}" stroke="${on?'#fff':RED}" stroke-width="5"/></g>`;
+// 고른 가구의 가로와 깊이를 옆에 적는다. 자리가 없으면 반대쪽에
+function sizeTags(R,i,fs){ const a=rect(i), z=fs*.95, cx=a.x+a.w/2, cy=a.y+a.h/2, w=`${a.w}cm`, h=`${a.h}cm`, dx=pillW(h,z)/2+6, dy=z+4;
+  return pill(cx,a.y+a.h+dy+z<R.H+14?a.y+a.h+dy:a.y-dy-z>-14?a.y-dy:a.y+a.h-dy,w,z)+pill(a.x+a.w+dx*2<R.W+14?a.x+a.w+dx:a.x-dx*2>-14?a.x-dx:a.x+a.w-dx,cy,h,z); }
+
 function draw(svg,R,S,o={}){
   const {W,H}=R, id=svg.id, plan=o.mode==='plan', items=S.items||[], live=o.live, fs=o.fs=Math.max(W,H)/27;
-  const [f,g,,tile]=FLOORS[S.floor||0], wallC=plan?INK:WALLS[S.wall||0][0], T=15, pad=o.pad??(plan?64:T+3), far=plan&&o.pad==null?T+5:pad;
+  const [f,g,,tile]=FLOORS[S.floor||0], wallC=plan?INK:WALLS[S.wall||0][0], T=15, pad=o.shape?Math.max(84,fs*4.2):o.pad??(plan?64:T+3), far=o.shape?pad:plan&&o.pad==null?T+5:pad;
   svg.setAttribute('viewBox',`${-pad} ${-pad} ${W+pad+far} ${H+pad+far}`);
-  // 방 모서리에 붙은 큰 벽 덩어리는 방 바깥으로 본다 (ㄱ자 방)
-  const outer=b=>b.k==='wall'&&b.w>=60&&b.h>=60&&(b.x===0||b.x+b.w===W)&&(b.y===0||b.y+b.h===H), cut=R.blocks.filter(outer);
-  const big=`M${-T-1} ${-T-1}H${W+T+1}V${H+T+1}H${-T-1}z`, holes=cut.map(b=>{ const x0=b.x===0?-T-1:b.x+T,x1=b.x+b.w===W?W+T+1:b.x+b.w-T,y0=b.y===0?-T-1:b.y+T,y1=b.y+b.h===H?H+T+1:b.y+b.h-T; return `M${x0} ${y0}H${x1}V${y1}H${x0}z`; }).join('');
-  let s=`<defs><pattern id="${id}f" width="60" height="${tile?60:180}" patternUnits="userSpaceOnUse">${box(0,0,60,180,f,0)}<path d="${tile?'M0 0H60M0 0V60':'M0 0V180M30 0V180M0 1H30M30 91H60'}" stroke="${g}" stroke-width="2"/></pattern><clipPath id="${id}c"><path d="${big+holes}" clip-rule="evenodd"/></clipPath><clipPath id="${id}r">${box(0,0,W,H,'#000',0)}</clipPath></defs>`;
-  s+=`<g clip-path="url(#${id}c)">`+box(-T,-T,W+2*T,H+2*T,wallC,plan?0:6)+box(0,0,W,H,plan?'#fff':`url(#${id}f)`,0);
-  const P=o.edit&&S.photo; if(P) s+=`<image href="${photoURL(P.src)}" x="${-P.x/P.w*W}" y="${-P.y/P.h*H}" width="${W/P.w}" height="${H/P.h}" preserveAspectRatio="none" opacity=".6" clip-path="url(#${id}r)"/>`;
+  const line=`M${outline(R).map(p=>p.map(v=>+v.toFixed(1)).join(' ')).join('L')}z`, P=o.edit&&S.photo&&R.pic, photo=op=>`<image href="${photoURL(S.photo.src)}" x="${R.pic.x}" y="${R.pic.y}" width="${R.pic.w}" height="${R.pic.h}" preserveAspectRatio="none" opacity="${op}" `;
+  let s=`<defs><pattern id="${id}f" width="60" height="${tile?60:180}" patternUnits="userSpaceOnUse">${box(0,0,60,180,f,0)}<path d="${tile?'M0 0H60M0 0V60':'M0 0V180M30 0V180M0 1H30M30 91H60'}" stroke="${g}" stroke-width="2"/></pattern><clipPath id="${id}r"><path d="${line}"/></clipPath></defs>`;
+  if(o.shape&&P) s+=photo(.85)+'/>'; // 모양을 고칠 때는 사진이 방 밖까지 다 보인다
+  if(plan) s+=`<path d="${line}" fill="none" stroke="#fff" stroke-width="${2*T+5}" ${o.shape&&P?'opacity=".5"':''}/>`;
+  s+=`<path d="${line}" fill="none" stroke="${wallC}" stroke-width="${2*T}" stroke-linejoin="${plan?'miter':'round'}" ${o.shape&&P?'opacity=".6"':''}/><path d="${line}" fill="${plan?'#fff':`url(#${id}f)`}" ${o.shape&&P?'opacity=".35"':''}/>`;
+  if(P&&!o.shape) s+=photo(.6)+`clip-path="url(#${id}r)"/>`;
+  s+=`<g clip-path="url(#${id}r)">`;
   if(plan) s+=`<path d="${reps(W/50-.01,k=>`M${(k+1)*50} 0V${H}`)}${reps(H/50-.01,k=>`M0 ${(k+1)*50}H${W}`)}" stroke="#2447b8" stroke-width="1" opacity=".16"/>`;
-  else s+=`<path d="M0 0H${W}V9H9V${H}H0z" fill="#14204d1f"/><g clip-path="url(#${id}r)">`+R.opens.map(p=>p.k==='win'?`<path transform="${frame(R,p.side)}" d="M${p.pos} 0h${p.len}l40 ${(p.side%2?W:H)*.42}h${-p.len}z" fill="#fff6c9" opacity=".36"/>`:'').join('')+'</g>';
+  else s+=`<path d="${line}" fill="none" stroke="#14204d1f" stroke-width="18"/>`+R.opens.map(p=>{ if(p.k!=='win') return ''; const n=walls(R)[p.side].n; return `<path transform="${frame(R,p.side)}" d="M${p.pos} 0h${p.len}l40 ${(Math.abs(n[0])>.7?W:H)*.42}h${-p.len}z" fill="#fff6c9" opacity=".36"/>`; }).join('');
+  s+='</g>';
   R.opens.forEach((p,k)=>{ const on=o.sel==='o'+k, c=on?RED:plan?INK:'#fff', hold=o.edit?box(p.pos,-T-8,p.len,T+30,'transparent',0):'';
-    s+=`<g ${o.edit?`class="it" data-k="o${k}"`:''} transform="${frame(R,p.side)}">${hold}`+(p.k==='win'
+    s+=`<g ${o.edit&&!o.shape?`class="it" data-k="o${k}"`:''} transform="${frame(R,p.side)}">${hold}`+(p.k==='win'
       ? box(p.pos,-T,p.len,T,plan?'#fff':'#8fd0f5',0)+(plan?`<path d="M${p.pos} ${-T+1}h${p.len}M${p.pos} ${-T/2}h${p.len}M${p.pos} -1h${p.len}M${p.pos} ${-T}v${T}M${p.pos+p.len} ${-T}v${T}" stroke="${on?RED:'#2447b8'}" stroke-width="${on?4:2}"/>`:box(p.pos,-9,p.len,2.4,'#fff',0))
-      : box(p.pos,-T,p.len,T+1,plan?'#fff':f,0)+`<path d="M${p.pos} 0v${p.len}a${p.len} ${p.len} 0 0 0 ${p.len} ${-p.len}" fill="${plan?'none':'#ffffff30'}" stroke="${c}" stroke-width="${on?4:2}" ${plan?'stroke-dasharray="none"':''}/>`)+'</g>'; });
-  R.blocks.forEach((b,k)=>{ const on=o.sel==='b'+k, key=o.edit?`class="it" data-k="b${k}" ${P?'opacity=".72"':''}`:'', edge=on?RED:wallC;
-    if(b.k==='wall') { s+=`<g ${key}>`+box(b.x,b.y,b.w,b.h,on?RED:wallC,0)+(outer(b)?box(b.x,b.y,b.w,b.h,'transparent',0):'')+(plan||outer(b)?'':box(b.x,b.y+b.h,b.w,5,'#14204d22',0))+'</g>'; return; }
+      : box(p.pos,-T,p.len,T+1,plan?'#fff':f,0)+`<path d="M${p.pos} 0v${p.len}a${p.len} ${p.len} 0 0 0 ${p.len} ${-p.len}" fill="${plan?'none':'#ffffff30'}" stroke="${c}" stroke-width="${on?4:2}"/>`)+'</g>'; });
+  R.blocks.forEach((b,k)=>{ const on=o.sel==='b'+k, key=o.edit&&!o.shape?`class="it" data-k="b${k}" ${P?'opacity=".72"':''}`:o.shape?'opacity=".6"':'', edge=on?RED:wallC;
+    if(b.k==='wall') { s+=`<g ${key}>`+box(b.x,b.y,b.w,b.h,on?RED:wallC,0)+(plan?'':box(b.x,b.y+b.h,b.w,5,'#14204d22',0))+'</g>'; return; }
     const m=4, L=b.side%2?[b.side===1?b.x+m:b.x+b.w-m,b.y+b.pos,0,b.len]:[b.x+b.pos,b.side===2?b.y+m:b.y+b.h-m,b.len,0], wc=plan?`stroke="${INK}" stroke-width="1.6"`:'', low=b.side===0;
     s+=`<g ${key}>`+box(b.x,b.y,b.w,b.h,plan?'#eef2ff':'#cfe6f7',0)+box(b.x+m,b.y+m,b.w-2*m,b.h-2*m,'none',0,`stroke="${edge}" stroke-width="${2*m}"`)+`<path d="M${L[0]} ${L[1]}l${L[2]} ${L[3]}" stroke="${plan?'#fff':'#cfe6f7'}" stroke-width="${2*m+1}"/>`;
     const ty=low?b.y+14:b.y+b.h-62, tx=b.side===1?b.x+b.w-54:b.x+16, bx=b.side===1?b.x+16:b.x+b.w-60;
     s+=box(tx,ty,38,48,'#fff',14,wc)+box(tx+6,ty+20,26,20,plan?'none':'#e6ebfb',9,wc)+(b.w>=130?box(bx,low?b.y+14:b.y+b.h-46,40,30,'#fff',8,wc):'');
     s+=`<text x="${b.x+b.w/2}" y="${low?b.y+b.h-24:b.y+Math.min(46,b.h*.32)}" font-size="${Math.min(fs,18)}" text-anchor="middle" fill="${INK}">욕실</text></g>`; });
   if(o.cells){ const {nx,ny,go}=o.cells; let d=''; for(let y=0;y<ny;y++) for(let x=0;x<nx;x++) if(go[y*nx+x]){ let e=x; while(e<nx&&go[y*nx+e]) e++; d+=`M${x*5} ${y*5}h${(e-x)*5}v5h${(x-e)*5}z`; x=e; } s+=`<path d="${d}" fill="${plan?'#9cc0ff':'#b4d2ff'}" opacity="${plan?.6:.72}" pointer-events="none"/>`; }
-  if(plan) s+=`<path d="${big+holes}" fill="none" stroke="#fff" stroke-width="4"/>`;
-  s+='</g>';
-  R.opens.forEach(p=>{ if(p.k!=='door') return; const m=p.pos+p.len/2,[x,y]=[[m,H+7.5],[-7.5,m],[m,-7.5],[W+7.5,m]][p.side]; s+=`<text x="${x}" y="${y+4.6}" font-size="13" text-anchor="middle" fill="${INK}" pointer-events="none">문</text>`; });
-  const layer=k=>def(items[k]).under?0:1, idx=items.map((_,k)=>k).sort((a,b)=>layer(a)-layer(b));
-  s+=R.fixed.map((i,k)=>piece(i,o,o.edit?'f'+k:null,o.sel==='f'+k)).join('')+idx.map(k=>piece(items[k],o,live?k:null,live&&k===o.sel)).join('');
-  if(plan&&!o.bare){ const q=-T-24, z=fs*1.05; s+=ruler(0,q,W,q,W,z,'#fff')+ruler(q,0,q,H,H,z,'#fff'); if(o.grip) s+=`<g class="it" data-k="h"><circle cx="${o.grip[0]}" cy="${o.grip[1]}" r="${fs*1.3}" fill="transparent"/><circle cx="${o.grip[0]}" cy="${o.grip[1]}" r="${fs*.55}" fill="#fff" stroke="${RED}" stroke-width="5"/></g>`; if(live&&items[o.sel]) s+=gaps(R,items,items[o.sel],o.sel,fs); }
+  R.opens.forEach(p=>{ if(p.k!=='door') return; const [x,y]=at(R,p,p.pos+p.len/2,-7.5); s+=`<text x="${x}" y="${y+4.6}" font-size="13" text-anchor="middle" fill="${INK}" pointer-events="none">문</text>`; });
+  const layer=k=>def(items[k]).under?0:1, idx=items.map((_,k)=>k).sort((a,b)=>layer(a)-layer(b)), edit=o.edit&&!o.shape;
+  s+=R.fixed.map((i,k)=>piece(i,o,edit?'f'+k:null,o.sel==='f'+k)).join('')+idx.map(k=>piece(items[k],o,live?k:null,live&&k===o.sel)).join('');
+  // 콘센트는 벽 속에 그려서 가구에 가려지지 않는다
+  (R.outs||[]).forEach((p,k)=>{ const n=stick(R,p)?.n||[0,0], on=o.sel==='p'+k; s+=`<g ${edit?`class="it" data-k="p${k}"`:'pointer-events="none"'} transform="translate(${p.x-n[0]*7} ${p.y-n[1]*7})">${edit?circ(0,0,20,'transparent'):''}${circ(0,0,8,on?RED:'#fff',`stroke="${on?'#fff':INK}" stroke-width="2"`)}<path d="M-2.6 -2.6v5.2M2.6 -2.6v5.2" stroke="${on?'#fff':INK}" stroke-width="2" stroke-linecap="round"/></g>`; });
+  for(const {path,len} of o.cords||[]){ const c=len>CORD?RED:'#1d7f4e', d='M'+path.map(p=>p.join(' ')).join('L'), m=path[path.length>>1]; s+=`<g fill="none" stroke-linejoin="round" stroke-linecap="round" pointer-events="none"><path d="${d}" stroke="#fff" stroke-width="8"/><path d="${d}" stroke="${c}" stroke-width="4" ${len>CORD?'stroke-dasharray="9 8"':''}/></g>`+(len>20?pill(...m,len+'cm',fs*.8,c):''); }
+  if(plan&&!o.bare&&!o.shape){ const q=-T-24, z=fs*1.05; s+=ruler(0,q,W,q,W,z,'#fff')+ruler(q,0,q,H,H,z,'#fff'); if(live&&items[o.sel]&&!o.size&&!o.cords?.length) s+=gaps(R,items,items[o.sel],o.sel,fs); }
+  if(o.size&&items[o.sel]) s+=sizeTags(R,items[o.sel],fs);
+  if(o.grip) s+=knob('h',...o.grip,fs*.55,fs*1.5);
+  if(o.shape){ const E=edgesOf(outline(R)), z=fs*.95; // 벽마다 길이표를 달고, 길이표나 벽을 끌면 벽이 움직인다
+    s+=E.map((w,k)=>{ const on=o.sel==='w'+k, t=Math.round(w.len), [x,y]=along(w,w.len/2,-(T+z*.9+Math.abs(w.n[0])*pillW(t,z)*.4)), [a,b]=along(w,0),[c,d]=along(w,w.len), pw=pillW(t,z); return `<g class="it" data-k="w${k}"><path d="M${a} ${b}L${c} ${d}" stroke="${on?RED:'transparent'}" stroke-width="${on?8:34}"/>${on?`<path d="M${a} ${b}L${c} ${d}" stroke="transparent" stroke-width="34"/>`:''}${box(x-pw/2-6,y-z*1.2,pw+12,z*2.4,'transparent',0)}${pill(x,y,t,z,on?RED:INK)}</g>`; }).join('')+E.map((w,k)=>knob('v'+k,...w.a,fs*.45,fs*1.3,o.sel==='v'+k)).join(''); }
   putLayer(svg,s);
 }
