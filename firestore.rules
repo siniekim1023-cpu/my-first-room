@@ -8,6 +8,12 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['nick', 'data'])
         && request.resource.data.nick is string && request.resource.data.nick.size() <= 12
         && request.resource.data.data is string && request.resource.data.data.size() < 300000;
+      match /photos/{id} {
+        allow read, delete: if request.auth != null && request.auth.uid == uid;
+        allow create, update: if request.auth != null && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly(['src'])
+          && request.resource.data.src is string && request.resource.data.src.size() < 900000;
+      }
     }
   }
 }

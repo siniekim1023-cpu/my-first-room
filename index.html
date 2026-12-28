@@ -71,7 +71,7 @@
     <div class="fields"><label>실제 가로 (cm)<input id="fW" type="number" inputmode="numeric"></label><label>실제 세로 (cm)<input id="fH" type="number" inputmode="numeric"></label><label class="wide">가로를 모르면 방 넓이 (평)<input id="fP" type="number" inputmode="decimal" step="0.1"></label></div>
     <p>하나만 넣으면 나머지는 사진 비율대로 계산돼요. 3600처럼 mm로 적힌 숫자도 그대로 넣으면 돼요.</p>
     <button id="fGo" class="main">사진대로 방 만들기</button><button id="fBox" class="soft">찾은 모양 빼고 네모로 맞추기</button>
-    <small>사진은 이 브라우저에만 저장되고 다른 곳으로 보내지 않아요.</small>
+    <small id="fKeep"></small>
   </aside>
 </main>
 
@@ -172,14 +172,16 @@
   <h2 id="aHead"></h2>
   <div id="aTabs" class="seg" role="group" aria-label="로그인 또는 회원가입"><button type="button" data-a="login">로그인</button><button type="button" data-a="join">회원가입</button></div>
   <p id="aNote"></p>
-  <label id="aNickBox">닉네임<input id="aNick" maxlength="12" autocomplete="username" autocapitalize="none" spellcheck="false"></label>
-  <label><span>비밀번호<span id="aRule"></span></span><input id="aPass" type="password" maxlength="64"></label>
-  <label class="tick"><input id="aShow" type="checkbox">비밀번호 보기</label>
+  <label id="aMailBox">이메일<input id="aMail" type="email" maxlength="100" autocomplete="username" autocapitalize="none" spellcheck="false"></label>
+  <label id="aPassBox"><span>비밀번호<span id="aRule"></span></span><input id="aPass" type="password" maxlength="64"></label>
+  <label id="aTick" class="tick"><input id="aShow" type="checkbox">비밀번호 보기</label>
+  <label id="aNickBox">닉네임 (본명 대신 별명)<input id="aNick" maxlength="12" autocomplete="nickname"></label>
   <p id="aMsg" aria-live="polite"></p>
   <div class="go"><button type="button" id="aNo" class="soft">취소</button><button id="aOk" class="main"></button></div>
+  <button type="button" id="aFind" class="soft">비밀번호를 잊었어요</button>
 </form></dialog>
 
-<dialog id="my" aria-labelledby="yHead"><h2 id="yHead"></h2><p id="yState"></p><p>평면도 사진은 계정으로 보내지 않고 이 기기에만 저장해요.</p>
+<dialog id="my" aria-labelledby="yHead"><h2 id="yHead"></h2><p id="yMail"></p><p id="yState"></p>
   <div class="go"><button id="yOut" class="soft">로그아웃</button><button id="yNo" class="main">닫기</button></div><button id="yDrop" class="soft">계정 지우기</button></dialog>
 <script src="data.js?v=10"></script><script src="shape.js?v=10"></script><script src="check.js?v=10"></script>
 <script src="plan.js?v=10"></script><script src="draw.js?v=10"></script><script src="account.js?v=10"></script><script src="game.js?v=10"></script>
