@@ -2,27 +2,26 @@
 <html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>나의 첫 자취방</title>
-<meta name="claude:search" content="원룸에 가구를 배치하는 공간디자인 게임이자 방 꾸미기 도구. 배치 연습에서는 여러 집 구조를 골라 생활 방식에 맞게 가구를 놓고 점수를 받는다. 나의 방에서는 실제 방 치수와 문, 창문 위치를 넣고 내 가구를 cm 단위로 추가해 꾸민다. 일러스트와 평면도 두 가지로 볼 수 있고 바탕은 파란 도면. 인테리어 게임, 이사 배치도, room planner.">
+<meta name="claude:search" content="원룸에 가구를 배치하는 공간디자인 게임이자 방 꾸미기 도구. 배치 연습에서는 여러 집 구조를 골라 생활 방식에 맞게 가구를 놓고 자취 유형과 방 점검을 본다. 나의 방에서는 실제 방 치수와 문, 창문 위치를 넣고 내 가구를 cm 단위로 추가해 꾸민다. 일러스트와 평면도 두 가지로 볼 수 있고 바탕은 파란 도면. 인테리어 게임, 이사 배치도, room planner.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=IBM+Plex+Sans+KR:wght@400;600&display=swap">
 <link rel="stylesheet" href="style.css"></head><body>
 
 <main id="booth" class="end" hidden>
   <form id="bForm">
     <h1>나의 첫 자취방</h1>
-    <p>닉네임을 적고 시작해 보세요. 본명 대신 별명이 좋아요.</p>
+    <p>방을 완성하면 닉네임과 함께 오늘의 방에 걸려요. 본명 대신 별명을 적어 주세요.</p>
     <label>닉네임 (8자까지)<input id="nick" maxlength="8" autocomplete="off" required></label>
     <button class="main">시작하기</button>
-    <p id="bTop" class="num"></p>
-    <button type="button" id="topDel" class="line" hidden>운영자용: 최고 기록 지우기</button>
   </form>
   <svg id="bPic" role="img" aria-label="가구가 배치된 원룸"></svg>
+  <section id="wallBox"><h2>오늘의 방</h2><div id="gallery"></div><button id="allDown" class="line" hidden>모두 내리기</button></section>
 </main>
 
 <main id="start">
   <div class="pitch">
     <h1>나의 첫 자취방</h1>
     <p>연습용 방에서 가구 배치 감을 익히고, 진짜 내 방의 치수를 넣어 이사 전에 미리 꾸며 보세요.</p>
-    <button id="goPrac" class="door"><b>배치 연습</b><span>여러 집 구조를 골라 예산 안에서 꾸미고 점수를 확인해요.</span></button>
+    <button id="goPrac" class="door"><b>배치 연습</b><span>여러 집 구조를 골라 예산 안에서 꾸미고, 나는 어떤 자취 유형인지 확인해요.</span></button>
     <button id="goMine" class="door main"><b>나의 방</b><span id="mineNote">내 방 구조와 내 가구를 실제 치수로 넣어 꾸며요.</span></button>
     <button id="resume" class="line" hidden>연습하던 방 이어서 하기</button>
     <button class="line next" hidden>다음 사람</button>
@@ -34,7 +33,7 @@
   <header><button class="line back">처음으로</button><h2>배치 연습</h2></header>
   <section>
     <h3>나는 이런 방이 필요해요</h3>
-    <p>고른 것만 점수에 들어가요. 직접 더하거나 빼도 돼요.</p>
+    <p>고른 것에 맞춰 방을 살펴봐요. 직접 더하거나 빼도 돼요.</p>
     <div id="presets"></div><div id="pNeeds" class="chips"></div>
   </section>
   <section><h3>집 구조 고르기</h3><div id="rooms"></div></section>
@@ -89,10 +88,11 @@
 <main id="result" class="end" hidden>
   <svg id="shot" role="img" aria-label="완성한 방"></svg>
   <div>
-    <p id="rRoom"></p><h2 id="rType"></h2><p id="rDesc"></p><p id="rScore" class="num"></p>
-    <div id="bars"></div>
-    <h3 id="tipHead">이렇게 고치면 더 좋아져요</h3><ul id="tips"></ul>
-    <div class="go"><button id="again" class="main">방 고치기</button><button id="other" class="line">다른 방 도전하기</button><button id="toMine" class="line">나의 방 만들기</button><button class="line next" hidden>다음 사람</button></div>
+    <p id="rRoom"></p><h2 id="rType"></h2><p id="rDesc"></p>
+    <div id="goodBox"><h3>이 방의 좋은 점</h3><ul id="good" class="list"></ul></div>
+    <div id="tipBox"><h3>이렇게 해 봐도 좋아요</h3><ul id="tips" class="list"></ul></div>
+    <p id="rHung"></p>
+    <div class="go"><button id="again" class="main">방 고치기</button><button id="other" class="line">다른 방 꾸미기</button><button id="toMine" class="line">나의 방 만들기</button><button class="line next" hidden>다음 사람</button></div>
   </div>
 </main>
 
@@ -111,6 +111,8 @@
 <dialog id="clear" aria-labelledby="cHead"><h2 id="cHead"></h2><p id="cText"></p>
   <div class="go"><button id="cNo" class="soft">취소</button><button id="cYes" class="main"></button></div></dialog>
 
+<dialog id="look" aria-labelledby="lName"><svg id="lPic" role="img" aria-label="전시된 방"></svg><h2 id="lName"></h2><p id="lType"></p><button id="lNo" class="main">닫기</button></dialog>
+
 <dialog id="maker" aria-labelledby="mHead"><form id="mForm" novalidate>
   <h2 id="mHead"></h2>
   <div class="fields">
@@ -124,5 +126,5 @@
   <p id="mMsg" aria-live="polite">가로는 앞에서 봤을 때의 폭, 깊이는 벽에서 튀어나오는 길이예요.</p>
   <div class="go"><button type="button" id="mNo" class="soft">취소</button><button type="button" id="mDel" class="soft">목록에서 지우기</button><button id="mOk" class="main"></button></div>
 </form></dialog>
-<script src="data.js"></script><script src="score.js"></script><script src="draw.js"></script><script src="game.js"></script>
+<script src="data.js"></script><script src="check.js"></script><script src="draw.js"></script><script src="game.js"></script>
 </body></html>

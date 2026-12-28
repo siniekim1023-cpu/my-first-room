@@ -66,11 +66,9 @@ small{font-size:13px}
 
 .end{display:grid;gap:28px;align-items:center;min-height:100vh}
 .end>:is(div,form){display:grid;gap:14px}#booth input{font-size:22px;min-height:56px}#booth label{font-size:16px}#bPic{max-height:84vh}#shot,#sShot{max-height:80vh}
-#rType{font-size:clamp(40px,7vw,64px);color:var(--pop)}#rScore{font-size:30px;color:#fff;white-space:normal}
-#bars{display:grid;gap:8px}#bars div{display:grid;grid-template-columns:8.2em 1fr 3.8em;gap:10px;align-items:center}
-#bars i{height:16px;background:var(--deep);border-radius:4px;overflow:hidden}#bars i b{display:block;height:100%;background:var(--pop)}
-#bars span:last-child{text-align:end}
-#tips{margin:0;padding-inline-start:20px;display:grid;gap:6px}
+#rType{font-size:clamp(40px,7vw,64px);color:var(--pop)}#rHung{font-weight:600;color:var(--pop)}#rHung:empty{display:none}
+.list{margin:8px 0 0;padding:0;list-style:none;display:grid;gap:8px}.list li{padding-inline-start:26px;position:relative}
+.list li::before{content:"";box-sizing:border-box;position:absolute;inset-inline-start:0;top:.32em;width:14px;height:14px;border-radius:50%;border:3px solid var(--pop)}#good li::before{background:var(--pop)}
 #sheet h2{font-size:clamp(36px,6vw,52px)}
 #checks{list-style:none;margin:0;padding:0;display:grid;gap:6px}#checks li{display:grid;grid-template-columns:3.2em 1fr;gap:10px;align-items:baseline}
 #checks b{border-radius:99px;text-align:center;font-size:14px;background:var(--pop);color:var(--popink)}#checks .no b{background:var(--bad);color:#fff}
@@ -98,4 +96,10 @@ dialog h2{font-size:26px;line-height:1.25}#opts{display:grid;gap:8px}#opts butto
  #shop.strip{display:flex}.strip>*{flex:0 0 108px!important}.strip>p{flex:1 0 180px!important;align-self:center}
  .dots button{width:34px;padding:7px 3px}.dots i{width:28px;height:28px}
 }
-#topDel{background:none;justify-self:start;padding-inline:0;font-size:14px;font-weight:400;text-decoration:underline}
+#wallBox{display:grid;gap:12px}#wallBox h2{font-size:30px}
+#gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(136px,1fr));gap:10px}
+#gallery>div{display:grid;gap:4px;align-content:start}#gallery button{display:grid;gap:4px;width:100%;justify-items:center;align-content:start;padding:10px 8px}
+#gallery svg{height:140px;background:var(--bg);border-radius:6px;padding:6px;margin-bottom:4px}#gallery b{font:400 19px/1.2 "Do Hyeon",sans-serif;overflow-wrap:anywhere}#gallery span{font-weight:400;font-size:14px}
+#gallery .down{background:var(--bad);color:#fff;font-size:15px}
+#look[open]{display:grid;gap:12px}#look svg{height:min(56vh,460px);background:light-dark(#2447b8,#0a1640);border-radius:10px;padding:10px}
+@media(min-width:680px){#wallBox{max-height:88vh;overflow-y:auto;padding:4px}}
