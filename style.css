@@ -115,3 +115,5 @@ dialog h2{font-size:26px;line-height:1.25}#opts{display:grid;gap:8px}#opts butto
 #goods{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}.good{display:grid;justify-items:center;gap:4px;background:var(--card);color:var(--ink);border-radius:12px;padding:14px 12px 12px}.good svg{height:120px;background:light-dark(#dfe6fb,#2b3e8c);border-radius:8px;margin-bottom:4px}.good b{font:400 20px/1.2 "Do Hyeon",sans-serif}.good span{font-size:13px}.good button{width:100%;margin-top:4px;background:var(--pop);color:var(--popink)}
 #eShape{display:grid;gap:8px}#shapeGo{font-size:15px}.shaping .calm{display:none}.shaping #shapeGo{background:var(--pop);color:var(--popink)}#wire[aria-pressed=true]{background:var(--pop)!important;color:var(--popink)!important}
 .shaping .file{background:var(--soft);color:var(--ink)}
+#shop .lock svg{opacity:.45}#shop .lock span{font-weight:600}
+[data-k=h0],[data-k=h3]{cursor:nwse-resize}[data-k=h1],[data-k=h2]{cursor:nesw-resize}

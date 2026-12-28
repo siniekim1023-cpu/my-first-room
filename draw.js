@@ -15,23 +15,23 @@ function art(t,c,W,H){
     case 'bed': case 'queen': return base(WOOD)+box(2,3,w-4,h-5,'#fff')+pillows(5,11)+box(2,20,w-4,h-22,c)+box(2,20,w-4,6,'#ffffff66',1)+box(w/2-.4,28,.8,h-31,sh,0);
     case 'mat': return base('#fff',3)+pillows(3,10)+box(.6,17,w-1.2,h-17.6,c,3)+box(1,h*.5,w-2,.8,sh,0)+box(1,h*.75,w-2,.8,sh,0);
     case 'bunk': return base(DARK)+box(3,3,w-6,h-6,c)+box(5,5,w-10,11,'#fff',3)+box(3,22,w-6,h-25,'#6f9ceb')+reps(4,k=>box(w-5,30+k*8,5,2,WOOD,.5));
-    case 'night': return base(c)+circ(w/2,h/2-1,3.6,'#ffe99a')+circ(w/2,h/2-1,1.5,'#fff')+box(w/2-2,h-2.2,4,1.2,DARK,.6);
-    case 'desk': case 'sdesk': return base(WOOD)+box(2,2,w-4,h-4,c)+box(w/2-7,3,14,3,INK,.8)+box(w/2-6,h/2,12,4,'#aeb8d8',1)+circ(w-6,7,2.2,'#ef7f5a');
-    case 'vanity': return base(c)+box(w/2-7,1.4,14,3,'#cfe6f7',1)+circ(5,h/2+1,1.6,'#e5383b')+circ(9,h/2+2,1.2,'#f2c14e')+circ(w-6,h/2+1,2,'#fff');
+    case 'night': return base(c)+box(2.2,2.2,w-4.4,h-5.6,'#ffffff33',1.2)+box(w/2-2,h-2.2,4,1.2,DARK,.6);
+    case 'desk': case 'sdesk': return base(WOOD)+box(2,2,w-4,h-4,c)+box(w/2-7,3,14,3,INK,.8)+box(w/2-6,h/2,12,4,'#aeb8d8',1);
+    case 'vanity': return base(c)+box(w/2-7,1.4,14,3,'#cfe6f7',1)+box(w/2-2,h-2.2,4,1.2,DARK,.6);
     case 'chair': return box(w*.15,h*.2,w*.7,h*.7,c,5)+box(w*.17,h*.07,w*.66,h*.25,c,2.5)+box(w*.17,h*.07,w*.66,h*.25,'#14204d33',2.5);
-    case 'table': return base(c,5)+plate(w*.3,h/2,'#ef7f5a')+plate(w*.7,h/2,'#7cc09a');
-    case 'rtable': return `<ellipse cx="${w/2}" cy="${h/2}" rx="${w/2-.6}" ry="${h/2-.6}" fill="${c}"/>`+plate(w*.3,h*.42,'#ef7f5a')+plate(w*.7,h*.58,'#7cc09a');
-    case 'sofa': return base(c,5)+box(2,2,w-4,8,sh,3)+box(2,8,6,h-11,sh,3)+box(w-8,8,6,h-11,sh,3)+box(w/2-.4,10,.8,h-13,sh,0)+box(11,11,9,9,'#fff',2);
+    case 'table': return base(c,3)+box(2.4,2.4,w-4.8,h-4.8,'#ffffff33',2)+box(w/2-.4,1,.8,h-2,sh,0);
+    case 'rtable': return `<ellipse cx="${w/2}" cy="${h/2}" rx="${w/2-.6}" ry="${h/2-.6}" fill="${c}"/><ellipse cx="${w/2}" cy="${h/2}" rx="${w/2-3}" ry="${h/2-3}" fill="#ffffff33"/>`;
+    case 'sofa': return base(c,5)+box(2,2,w-4,8,sh,3)+box(2,8,6,h-11,sh,3)+box(w-8,8,6,h-11,sh,3)+box(w/2-.4,10,.8,h-13,sh,0);
     case 'bean': return `<path d="M${w*.5} 1C${w*.85} 1 ${w-1} ${h*.35} ${w-1.5} ${h*.65}S${w*.75} ${h-1} ${w*.5} ${h-1}S1 ${h*.95} 1.5 ${h*.62}S${w*.15} 1 ${w*.5} 1z" fill="${c}"/><ellipse cx="${w/2}" cy="${h*.62}" rx="${w*.27}" ry="${h*.22}" fill="${sh}"/>`;
     case 'tv': return base(c)+box(w*.12,h*.25,w*.76,2.6,INK,.8)+box(w*.12,h*.25+2.6,w*.76,1,'#6f9ceb',.4);
     case 'dry': return reps(5,k=>box(2,2+k*(h-4)/4.6,w-4,.8,'#6b7699',0))+box(1,1,1.4,h-2,'#6b7699')+box(w-2.4,1,1.4,h-2,'#6b7699')+box(5,3,8,h*.6,'#fff',1)+box(16,3,9,h*.5,'#6f9ceb',1);
     case 'ward': case 'closet': return base(c)+doors(Math.max(2,Math.round(w/18)));
-    case 'draw': return base(c)+doors(3)+circ(6,h*.4,2,'#7cc09a');
+    case 'draw': return base(c)+doors(3);
     case 'book': return base(WOOD)+reps((w-3)/2.4,k=>box(2+k*2.4,2,1.9,h*.6,COLORS[(k*2+1)%6],.3))+box(.6,h-1.7,w-1.2,1.1,c,.5);
-    case 'rack': return base(c)+box(3,2.5,9,h-6,INK,1)+box(4,3.5,5.5,h-8,'#6b7699',.6)+circ(w-9,h/2,3.4,'#fff')+circ(w-9,h/2,2,'#c98d4f')+circ(w-3.8,h/2,1.6,'#e5383b');
+    case 'rack': return base(c)+box(3,2.5,9,h-6,INK,1)+box(4,3.5,5.5,h-8,'#6b7699',.6)+box(w/2-.3,1,.6,h-2,sh,0);
     case 'hang': return box(1,h/2-.6,w-2,1.2,INK)+reps((w-5)/3.7,k=>box(4+k*3.7,1.2,2.6,h-2.4,k%3?COLORS[(k+1)%6]:c,1));
-    case 'rug': return base(c,3)+box(3,3,w-6,h-6,'none',2,'stroke="#ffffffb0" stroke-width="1.2"')+box(7,7,w-14,h-14,'#ffffff40');
-    case 'rrug': return [[.5,c,1],[.43,'#ffffff',.55],[.4,c,1],[.24,'#ffffff',.3]].map(([r,f,o])=>`<ellipse cx="${w/2}" cy="${h/2}" rx="${w*r}" ry="${h*r}" fill="${f}" opacity="${o}"/>`).join('');
+    case 'rug': return base(c,2)+box(3,3,w-6,h-6,'#ffffff33',1);
+    case 'rrug': return [[.5,c,1],[.44,'#ffffff',.2]].map(([r,f,o])=>`<ellipse cx="${w/2}" cy="${h/2}" rx="${w*r}" ry="${h*r}" fill="${f}" opacity="${o}"/>`).join('');
     case 'lamp': return circ(w/2,h/2,Math.min(w,h)*.9,'#ffe99a55')+circ(w/2,h/2,Math.min(w,h)*.4,c)+circ(w/2,h/2,Math.min(w,h)*.16,'#fff');
     case 'plant': return `<g transform="scale(${w/10} ${h/10})">`+circ(5,5,3,'#ef7f5a')+reps(6,k=>`<ellipse cx="5" cy="2.2" rx="1.7" ry="2.9" fill="${k%2?'#4f9d6c':'#7cc09a'}" transform="rotate(${k*60} 5 5)"/>`)+'</g>';
     case 'mirror': return box(.6,h*.2,w-1.2,h*.5,WOOD)+box(2,h*.34,w-4,h*.24,'#cfe6f7',1);
@@ -126,7 +126,7 @@ const photoURL=(m=>src=>{ if(!m.has(src)){ const b=atob(src.split(',')[1]); m.se
 // 글자를 담은 알약 모양 표시. 실제 길이를 보여 줄 때 쓴다
 const pillW=(t,z)=>[...String(t)].reduce((n,c)=>n+(c.charCodeAt(0)>255?.95:.6),0)*z+z*.9;
 const pill=(x,y,t,z,f=INK)=>{ const w=pillW(t,z); return `<g pointer-events="none">${box(x-w/2,y-z*.75,w,z*1.5,f,z*.75,'stroke="#fff" stroke-width="2"')}<text x="${x}" y="${y+z*.36}" font-size="${z}" text-anchor="middle" fill="#fff">${esc(t)}</text></g>`; };
-const knob=(k,x,y,r,hold,on)=>`<g class="it" data-k="${k}"><circle cx="${x}" cy="${y}" r="${hold}" fill="transparent"/><circle cx="${x}" cy="${y}" r="${r}" fill="${on?RED:'#fff'}" stroke="${on?'#fff':RED}" stroke-width="5"/></g>`;
+const knob=(k,x,y,r,hold,on,dx=0,dy=0)=>`<g class="it" data-k="${k}"><circle cx="${x+dx}" cy="${y+dy}" r="${hold}" fill="transparent"/><circle cx="${x}" cy="${y}" r="${r}" fill="${on?RED:'#fff'}" stroke="${on?'#fff':RED}" stroke-width="5"/></g>`;
 // 고른 가구의 가로와 깊이를 옆에 적는다. 자리가 없으면 반대쪽에
 function sizeTags(R,i,fs){ const a=rect(i), z=fs*.95, cx=a.x+a.w/2, cy=a.y+a.h/2, w=`${a.w}cm`, h=`${a.h}cm`, dx=pillW(h,z)/2+6, dy=z+4;
   return pill(cx,a.y+a.h+dy+z<R.H+14?a.y+a.h+dy:a.y-dy-z>-14?a.y-dy:a.y+a.h-dy,w,z)+pill(a.x+a.w+dx*2<R.W+14?a.x+a.w+dx:a.x-dx*2>-14?a.x-dx:a.x+a.w-dx,cy,h,z); }
@@ -165,7 +165,8 @@ function draw(svg,R,S,o={}){
   for(const {path,len} of o.cords||[]){ const c=len>CORD?RED:'#1d7f4e', d='M'+path.map(p=>p.join(' ')).join('L'), m=path[path.length>>1]; s+=`<g fill="none" stroke-linejoin="round" stroke-linecap="round" pointer-events="none"><path d="${d}" stroke="#fff" stroke-width="8"/><path d="${d}" stroke="${c}" stroke-width="4" ${len>CORD?'stroke-dasharray="9 8"':''}/></g>`+(len>20?pill(...m,len+'cm',fs*.8,c):''); }
   if(plan&&!o.bare&&!o.shape){ const q=-T-24, z=fs*1.05; s+=ruler(0,q,W,q,W,z,'#fff')+ruler(q,0,q,H,H,z,'#fff'); if(live&&items[o.sel]&&!o.size&&!o.cords?.length) s+=gaps(R,items,items[o.sel],o.sel,fs); }
   if(o.size&&items[o.sel]) s+=sizeTags(R,items[o.sel],fs);
-  if(o.grip) s+=knob('h',...o.grip,fs*.55,fs*1.5);
+  if(o.grip) s+=knob('h',...o.grip,fs*.55,fs*1.7);
+  for(const c of o.corners||[]){ const a=rect(items[o.sel]), r=c&1, l=c>>1, out=fs*(o.corners.length>1?.65:1); s+=knob('h'+c,a.x+(r?a.w:0),a.y+(l?a.h:0),fs*.5,fs*1.7,0,r?out:-out,l?out:-out); }
   if(o.shape){ const E=edgesOf(outline(R)), z=fs*.95; // 벽마다 길이표를 달고, 길이표나 벽을 끌면 벽이 움직인다
     s+=E.map((w,k)=>{ const on=o.sel==='w'+k, t=Math.round(w.len), [x,y]=along(w,w.len/2,-(T+z*.9+Math.abs(w.n[0])*pillW(t,z)*.4)), [a,b]=along(w,0),[c,d]=along(w,w.len), pw=pillW(t,z); return `<g class="it" data-k="w${k}"><path d="M${a} ${b}L${c} ${d}" stroke="${on?RED:'transparent'}" stroke-width="${on?8:34}"/>${on?`<path d="M${a} ${b}L${c} ${d}" stroke="transparent" stroke-width="34"/>`:''}${box(x-pw/2-6,y-z*1.2,pw+12,z*2.4,'transparent',0)}${pill(x,y,t,z,on?RED:INK)}</g>`; }).join('')+E.map((w,k)=>knob('v'+k,...w.a,fs*.45,fs*1.3,o.sel==='v'+k)).join(''); }
   putLayer(svg,s);

@@ -47,6 +47,8 @@ function openFloor({nx,ny,solid}){ // 가장 넓은 빈 직사각형
   return best;
 }
 const CORD=150; // 가전 전선 길이를 150cm쯤으로 본다
+// 연습용 집의 가구값(만 원). 크기를 바꾸면 넓이만큼 값도 바뀐다. 커튼은 창문에 맞춰 달리므로 그대로
+const cost=i=>{ const d=def(i); return !d.p?0:d.curtain?d.p:Math.max(1,Math.round(d.p*i.w*i.h/(d.w*d.h))); };
 function evaluate(R,items,needs,budget=0){
   const W=walk(R,items), {nx,ny,solid,go}=W, on=(x,y)=>x>=0&&y>=0&&x<nx&&y<ny&&!!go[y*nx+x];
   const reach=([a,b,c,d],s)=>{ let n=0; if(s%2) for(let y=b;y<d;y++) n+=on(s===1?a-1:c,y); else for(let x=a;x<c;x++) n+=on(x,s===0?d:b-1); return n>=Math.min(BODY,s%2?d-b:c-a)-2; };
@@ -76,7 +78,7 @@ function evaluate(R,items,needs,budget=0){
 
   const plugs=R.outs?.length?items.filter(i=>def(i).pw).map(i=>[label(i),cord(R,i)]).filter(p=>p[1]):[], far=[...new Set(plugs.filter(p=>p[1].len>CORD).map(p=>p[0]))];
 
-  const spent=items.reduce((a,i)=>a+(def(i).p||0),0), left=budget-spent, wantStudy=needs.includes('study');
+  const spent=items.reduce((a,i)=>a+cost(i),0), left=budget-spent, wantStudy=needs.includes('study');
   const wide=open>=.2, spare=budget>0&&left/budget>=.1, done=needs.filter(k=>meet[k]===1).map(k=>NEEDS[k][0]);
   const good=[
     done.length&&(done.length===needs.length?`나에게 필요한 것을 다 갖췄어요: ${done.join(', ')}`:`필요한 것 중에 챙긴 것: ${done.join(', ')}`),
