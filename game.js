@@ -3,7 +3,7 @@ const $=id=>document.getElementById(id), ADMIN=location.hash==='#booth-admin', B
 const tpl=id=>ROOMS.find(r=>r.id===id), pc=R=>`${pyeong(R)}평`;
 const setup=r=>clone({W:r.W,H:r.H,poly:r.poly,opens:r.opens,blocks:r.blocks,fixed:r.fixed,outs:r.outs});
 const blank=()=>({prac:null,rooms:[],own:[],purse:{won:0,day:'',qday:'',q:0,seen:[],got:[]},needs:['sleep','study','cloth'],view:{prac:'art',mine:'art'}});
-const DAY=2000, RIGHT=1000, DAILY=3, GOODS=Object.entries(ITEMS).filter(([,d])=>d.won), WON=n=>n.toLocaleString('ko-KR')+'원', today=()=>{ const d=new Date(); return `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`; };
+const DAY=10000, RIGHT=10000, AD=10000, DAILY=3, GOODS=Object.entries(ITEMS).filter(([,d])=>d.won), WON=n=>n.toLocaleString('ko-KR')+'원', today=()=>{ const d=new Date(); return `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`; };
 let db=blank();
 let S=null, M='prac', sel=-1, tab='', showFlow=false, past=[], page='start';
 const geo=(m=>s=>{ const r=tpl(s.room); if(!s.flip) return r; if(!m.has(r)) m.set(r,mirror(r)); return m.get(r); })(new Map());
@@ -298,7 +298,7 @@ $('ask').addEventListener('close',()=>after()); $('shut').onclick=()=>$('ask').c
 /* 내 예산과 가구점. 광고와 충전은 앱을 만들 때 붙인다 */
 function mart(msg){ const p=db.purse, t=today(); if(p.qday!==t){ p.qday=t; p.q=0; } $('won').textContent=WON(p.won); $('martSay').textContent=msg||'모은 돈으로 예쁜 가구를 사면 어느 방에나 놓을 수 있어요.';
   const left=DAILY-p.q, row=(k,name,text,go,off)=>`<li><div><b>${name}</b><span>${text}</span></div><button data-earn="${k}" class="main" ${off?'disabled':''}>${go}</button></li>`;
-  $('earn').innerHTML=row('day','출석 체크',`하루에 한 번 ${WON(DAY)}`,p.day===t?'오늘 받았어요':`${WON(DAY)} 받기`,p.day===t)+row('quiz','퀴즈',`맞히면 ${WON(RIGHT)}, 하루 ${DAILY}번`,left?`퀴즈 풀기 (${left}번)`:'오늘은 다 풀었어요',!left)+row('ad','광고 보기',`퀴즈를 다 푼 뒤 하루 ${DAILY}번`,'앱에서 열려요',true)+row('pay','충전하기','광고까지 다 본 뒤에도 더 필요할 때','앱에서 열려요',true);
+  $('earn').innerHTML=row('day','출석 체크',`하루에 한 번 ${WON(DAY)}`,p.day===t?'오늘 받았어요':`${WON(DAY)} 받기`,p.day===t)+row('quiz','퀴즈',`맞히면 ${WON(RIGHT)}, 하루 ${DAILY}번`,left?`퀴즈 풀기 (${left}번)`:'오늘은 다 풀었어요',!left)+row('ad','광고 보기',`볼 때마다 ${WON(AD)}, 퀴즈를 다 푼 뒤 하루 ${DAILY}번`,'앱에서 열려요',true)+row('pay','충전하기','광고까지 다 본 뒤에도 더 필요할 때','앱에서 열려요',true);
   $('goods').innerHTML=GOODS.map(([k,d])=>{ const own=p.got.includes(k), w=d.w,h=d.h; return `<div class="good"><svg viewBox="${-w*.2-6} ${-h*.2-6} ${w*1.4+12} ${h*1.4+12}" aria-hidden="true"><g transform="scale(3)">${art(k,COLORS[d.c],w,h)}</g></svg><b>${d.n}</b><span>${w}×${h}cm</span><button data-buy="${k}" ${own||d.won>p.won?'disabled':''}>${own?'샀어요':WON(d.won)}</button></div>`; }).join(''); save(); if(page!=='mart') show('mart'); }
 on('earn',({earn})=>{ const p=db.purse; if(earn==='day'&&p.day!==today()){ p.day=today(); p.won+=DAY; mart(`출석 체크 완료! ${WON(DAY)}을 받았어요. 내일 또 만나요.`); }
   else if(earn==='quiz'&&p.q<DAILY){ p.q++; ask(p.seen,()=>{ p.won+=RIGHT; return `${WON(RIGHT)}을 받았어요.`; },()=>mart()); } });
