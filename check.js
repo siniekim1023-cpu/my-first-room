@@ -80,6 +80,7 @@ function evaluate(R,items,needs,budget=0){
 
   const spent=items.reduce((a,i)=>a+cost(i),0), left=budget-spent, wantStudy=needs.includes('study');
   const wide=open>=.2, spare=budget>0&&left/budget>=.1, done=needs.filter(k=>meet[k]===1).map(k=>NEEDS[k][0]);
+  const short=items.some(i=>def(i).sleep&&Math.max(i.w,i.h)<190), BED='침대 길이가 190cm보다 짧아요. 어른이 누우면 발이 나올 수 있어요.';
   const good=[
     done.length&&(done.length===needs.length?`나에게 필요한 것을 다 갖췄어요: ${done.join(', ')}`:`필요한 것 중에 챙긴 것: ${done.join(', ')}`),
     items.length&&!blocked.length&&'현관에서 모든 가구까지 60cm 통로로 편하게 갈 수 있어요.',
@@ -94,6 +95,7 @@ function evaluate(R,items,needs,budget=0){
   const tips=[
     ...needs.map(k=>[meet[k]<1?(k==='sleep'?20:10-meet[k]):0,k==='study'&&desks.length?'의자를 책상 앞쪽에 붙이면 공부할 자리가 완성돼요.':NEEDS[k][1]]),
     [blocked.length?12:0,`${blocked.join(', ')} 앞이 좁아요. 60cm 통로를 남겨 주세요.`],
+    [short?8:0,BED],
     [shaded?6:0,'키 큰 가구가 창문을 가려요. 옆으로 옮기면 방이 밝아져요.'],
     [far.length?5:0,`${far.join(', ')}에서 콘센트까지 멀어요. 옮기거나 멀티탭을 준비해 주세요.`],
     [wantStudy&&study&&!bright?4:0,'책상을 창가로 옮기면 햇빛을 받으며 공부할 수 있어요.'],
@@ -114,5 +116,5 @@ function evaluate(R,items,needs,budget=0){
     : wantStudy&&study&&bright ? ['창가 작업실형','햇빛 드는 책상이 이 방의 주인공이에요.']
     : left/budget>=.3 ? ['현실 절약형','꼭 필요한 것만 골랐네요. 남은 돈으로 치킨이 몇 마리인가요.']
     : ['균형 생활형','나에게 필요한 것을 고르게 챙긴 방이에요.'];
-  return {good,tips,type,blocked,walk:W,left,spent,meet,shaded,wins:wins.length,floor,plugs:plugs.length,far,free:Math.round((1-used/total)*100)};
+  return {good,tips,type,blocked,walk:W,left,spent,meet,shaded,wins:wins.length,floor,plugs:plugs.length,far,short:short&&BED,free:Math.round((1-used/total)*100)};
 }

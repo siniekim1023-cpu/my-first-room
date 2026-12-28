@@ -127,6 +127,14 @@ const photoURL=(m=>src=>{ if(!m.has(src)){ const b=atob(src.split(',')[1]); m.se
 const pillW=(t,z)=>[...String(t)].reduce((n,c)=>n+(c.charCodeAt(0)>255?.95:.6),0)*z+z*.9;
 const pill=(x,y,t,z,f=INK)=>{ const w=pillW(t,z); return `<g pointer-events="none">${box(x-w/2,y-z*.75,w,z*1.5,f,z*.75,'stroke="#fff" stroke-width="2"')}<text x="${x}" y="${y+z*.36}" font-size="${z}" text-anchor="middle" fill="#fff">${esc(t)}</text></g>`; };
 const knob=(k,x,y,r,hold,on,dx=0,dy=0)=>`<g class="it" data-k="${k}"><circle cx="${x+dx}" cy="${y+dy}" r="${hold}" fill="transparent"/><circle cx="${x}" cy="${y}" r="${r}" fill="${on?RED:'#fff'}" stroke="${on?'#fff':RED}" stroke-width="5"/></g>`;
+// 고른 가구의 크기 조절 손잡이. h0~h3은 모서리(오른쪽 +1, 아래 +2), h4 왼쪽, h5 오른쪽, h6 위, h7 아래 테두리
+// 작은 가구는 끌어서 옮길 자리가 남도록 모서리 하나만 달고, 손가락으로 쓸 때는 짧은 쪽 테두리도 뺀다
+function pulls(a,fs,{one,only,mouse}){ const big=v=>v>=fs*2.6, all=big(Math.min(a.w,a.h)), out=fs*.6, inn=v=>Math.min(fs*.25,v*.12), show=k=>only==null||only===k; let s='';
+  const strip=(k,x,y,w,h)=>{ if(!show(k)) return; const tall=h>w, len=tall?a.h:a.w; s+=`<g class="it" data-k="h${k}">${box(x,y,w,h,'transparent',0)}`+(len>=fs*3.6?(([cx,cy])=>box(cx-(tall?fs*.2:fs*.55),cy-(tall?fs*.55:fs*.2),tall?fs*.4:fs*1.1,tall?fs*1.1:fs*.4,'#fff',fs*.2,`stroke="${RED}" stroke-width="3"`))(k===4?[a.x-1,a.y+a.h/2]:k===5?[a.x+a.w+1,a.y+a.h/2]:k===6?[a.x+a.w/2,a.y-1]:[a.x+a.w/2,a.y+a.h+1]):'')+'</g>'; };
+  if(mouse||big(a.w)){ const q=inn(a.w); strip(4,a.x-out,a.y,out+q,a.h); strip(5,a.x+a.w-q,a.y,out+q,a.h); }
+  if(mouse||big(a.h)){ const q=inn(a.h); strip(6,a.x,a.y-out,a.w,out+q); strip(7,a.x,a.y+a.h-q,a.w,out+q); }
+  for(const c of all?[0,1,2,3]:[one]) if(show(c)){ const r=c&1, l=c>>1, far=fs*(all?.65:1); s+=knob('h'+c,a.x+(r?a.w:0),a.y+(l?a.h:0),fs*.5,fs*1.7,0,r?far:-far,l?far:-far); }
+  return s; }
 // 고른 가구의 가로와 깊이를 옆에 적는다. 자리가 없으면 반대쪽에
 function sizeTags(R,i,fs){ const a=rect(i), z=fs*.95, cx=a.x+a.w/2, cy=a.y+a.h/2, w=`${a.w}cm`, h=`${a.h}cm`, dx=pillW(h,z)/2+6, dy=z+4;
   return pill(cx,a.y+a.h+dy+z<R.H+14?a.y+a.h+dy:a.y-dy-z>-14?a.y-dy:a.y+a.h-dy,w,z)+pill(a.x+a.w+dx*2<R.W+14?a.x+a.w+dx:a.x-dx*2>-14?a.x-dx:a.x+a.w-dx,cy,h,z); }
@@ -166,7 +174,7 @@ function draw(svg,R,S,o={}){
   if(plan&&!o.bare&&!o.shape){ const q=-T-24, z=fs*1.05; s+=ruler(0,q,W,q,W,z,'#fff')+ruler(q,0,q,H,H,z,'#fff'); if(live&&items[o.sel]&&!o.size&&!o.cords?.length) s+=gaps(R,items,items[o.sel],o.sel,fs); }
   if(o.size&&items[o.sel]) s+=sizeTags(R,items[o.sel],fs);
   if(o.grip) s+=knob('h',...o.grip,fs*.55,fs*1.7);
-  for(const c of o.corners||[]){ const a=rect(items[o.sel]), r=c&1, l=c>>1, out=fs*(o.corners.length>1?.65:1); s+=knob('h'+c,a.x+(r?a.w:0),a.y+(l?a.h:0),fs*.5,fs*1.7,0,r?out:-out,l?out:-out); }
+if(o.pull) s+=pulls(rect(items[o.sel]),fs,o.pull);
   if(o.shape){ const E=edgesOf(outline(R)), z=fs*.95; // 벽마다 길이표를 달고, 길이표나 벽을 끌면 벽이 움직인다
     s+=E.map((w,k)=>{ const on=o.sel==='w'+k, t=Math.round(w.len), [x,y]=along(w,w.len/2,-(T+z*.9+Math.abs(w.n[0])*pillW(t,z)*.4)), [a,b]=along(w,0),[c,d]=along(w,w.len), pw=pillW(t,z); return `<g class="it" data-k="w${k}"><path d="M${a} ${b}L${c} ${d}" stroke="${on?RED:'transparent'}" stroke-width="${on?8:34}"/>${on?`<path d="M${a} ${b}L${c} ${d}" stroke="transparent" stroke-width="34"/>`:''}${box(x-pw/2-6,y-z*1.2,pw+12,z*2.4,'transparent',0)}${pill(x,y,t,z,on?RED:INK)}</g>`; }).join('')+E.map((w,k)=>knob('v'+k,...w.a,fs*.45,fs*1.3,o.sel==='v'+k)).join(''); }
   putLayer(svg,s);
