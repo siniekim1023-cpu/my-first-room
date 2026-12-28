@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>나의 첫 자취방</title>
+<meta name="claude:search" content="원룸에 가구를 배치하는 공간디자인 게임이자 방 꾸미기 도구. 배치 연습에서는 여러 집 구조를 골라 생활 방식에 맞게 가구를 놓고 점수를 받는다. 나의 방에서는 실제 방 치수와 문, 창문 위치를 넣고 내 가구를 cm 단위로 추가해 꾸민다. 일러스트와 평면도 두 가지로 볼 수 있고 바탕은 파란 도면. 인테리어 게임, 이사 배치도, room planner.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=IBM+Plex+Sans+KR:wght@400;600&display=swap">
+<link rel="stylesheet" href="style.css"></head><body>
+
+<main id="start">
+  <div class="pitch">
+    <h1>나의 첫 자취방</h1>
+    <p>연습용 방에서 가구 배치 감을 익히고, 진짜 내 방의 치수를 넣어 이사 전에 미리 꾸며 보세요.</p>
+    <button id="goPrac" class="door"><b>배치 연습</b><span>여러 집 구조를 골라 예산 안에서 꾸미고 점수를 확인해요.</span></button>
+    <button id="goMine" class="door main"><b>나의 방</b><span id="mineNote">내 방 구조와 내 가구를 실제 치수로 넣어 꾸며요.</span></button>
+    <button id="resume" class="line" hidden>연습하던 방 이어서 하기</button>
+  </div>
+  <div id="hero" role="img" aria-label="같은 방을 반은 일러스트로, 반은 평면도로 그린 그림"><svg id="heroA"></svg><svg id="heroB"></svg></div>
+</main>
+
+<main id="pick" hidden>
+  <header><button class="line back">처음으로</button><h2>배치 연습</h2></header>
+  <section>
+    <h3>나는 이런 방이 필요해요</h3>
+    <p>고른 것만 점수에 들어가요. 직접 더하거나 빼도 돼요.</p>
+    <div id="presets"></div><div id="pNeeds" class="chips"></div>
+  </section>
+  <section><h3>집 구조 고르기</h3><div id="rooms"></div></section>
+</main>
+
+<main id="edit" class="work" hidden>
+  <header><button class="line back">처음으로</button><h2>내 방 구조</h2><p id="eArea" class="num"></p></header>
+  <section class="stage"><svg id="blue" tabindex="0" aria-label="내 방 구조. 문, 창문, 욕실을 끌어서 옮겨요."></svg></section>
+  <aside>
+    <p id="eSay" class="say" aria-live="polite"></p>
+    <div class="fields">
+      <label>방 가로 (cm)<input id="eW" type="number" inputmode="numeric" min="150" max="1000"></label>
+      <label>방 세로 (cm)<input id="eH" type="number" inputmode="numeric" min="150" max="1000"></label>
+      <label class="wide">비슷한 구조에서 시작<select id="eBase"></select></label>
+    </div>
+    <div id="eSel" hidden>
+      <h3 id="eName"></h3>
+      <div class="fields">
+        <label id="lw"><span></span><input id="ew" type="number" inputmode="numeric"></label>
+        <label id="lh"><span></span><input id="eh" type="number" inputmode="numeric"></label>
+        <label id="lx"><span></span><input id="ex" type="number" inputmode="numeric"></label>
+        <label id="ly"><span></span><input id="ey" type="number" inputmode="numeric"></label>
+      </div>
+      <div class="go"><button id="eRot" class="soft"></button><button id="eDel" class="soft">빼기</button></div>
+    </div>
+    <div><h3>구조 더하기</h3><div id="eAdd" class="chips"></div></div>
+    <div><h3>이 방에서 꼭 필요한 것</h3><div id="eNeeds" class="chips"></div></div>
+    <div class="go"><button id="eUndo" class="soft">되돌리기</button><button id="eDone" class="main">가구 놓으러 가기</button></div>
+  </aside>
+</main>
+
+<main id="play" class="work" hidden>
+  <header><button id="home" class="line">나가기</button><h2 id="roomName"></h2><p id="money" class="num" aria-live="polite"></p></header>
+  <section class="stage">
+    <div id="views" class="seg" role="group" aria-label="보기 방식"><button data-v="art">일러스트</button><button data-v="plan">평면도</button></div>
+    <svg id="plan" tabindex="0" aria-label="방. 엔터로 가구를 고르고 화살표로 옮기고 R로 돌려요."></svg>
+    <div id="tools">
+      <button id="rot">돌리기</button><button id="resize">크기 바꾸기</button><button id="del">빼기</button><button id="undo">되돌리기</button><button id="flow" aria-pressed="false">동선 보기</button>
+    </div>
+    <div id="dye" class="dots" role="group" aria-label="가구 색"></div>
+  </section>
+  <aside>
+    <p id="say" class="say" aria-live="polite"></p>
+    <ul id="needs"></ul>
+    <div id="tabs" role="group" aria-label="가구 종류"></div>
+    <div id="shop"></div>
+    <div class="go"><button id="quiz" class="line"></button><button id="struct" class="line">구조 바꾸기</button><button id="done" class="main"></button></div>
+    <small id="note"></small>
+  </aside>
+</main>
+
+<main id="result" class="end" hidden>
+  <svg id="shot" role="img" aria-label="완성한 방"></svg>
+  <div>
+    <p id="rRoom"></p><h2 id="rType"></h2><p id="rDesc"></p><p id="rScore" class="num"></p>
+    <div id="bars"></div>
+    <h3 id="tipHead">이렇게 고치면 더 좋아져요</h3><ul id="tips"></ul>
+    <div class="go"><button id="again" class="main">방 고치기</button><button id="other" class="line">다른 방 도전하기</button><button id="toMine" class="line">나의 방 만들기</button></div>
+  </div>
+</main>
+
+<main id="sheet" class="end" hidden>
+  <svg id="sShot" role="img" aria-label="내 방 배치도"></svg>
+  <div>
+    <h2>내 방 배치표</h2><p id="sInfo"></p>
+    <ul id="checks"></ul>
+    <table><thead><tr><th>가구</th><th>크기 (cm)</th><th>왼쪽 벽에서</th><th>위쪽 벽에서</th></tr></thead><tbody id="sRows"></tbody></table>
+    <div class="go"><button id="sBack" class="main">더 꾸미기</button><button id="sCopy" class="line">배치표 복사</button></div>
+  </div>
+</main>
+
+<dialog id="ask" aria-labelledby="q"><h2 id="q"></h2><div id="opts"></div><p id="why" aria-live="polite"></p><button id="shut" class="main">닫기</button></dialog>
+
+<dialog id="maker" aria-labelledby="mHead"><form id="mForm" novalidate>
+  <h2 id="mHead"></h2>
+  <div class="fields">
+    <label class="wide">이름<input id="mName" maxlength="14" autocomplete="off"></label>
+    <label class="wide">모양<select id="mKind"></select></label>
+    <label>가로 (cm)<input id="mW" type="number" inputmode="numeric"></label>
+    <label>깊이 (cm)<input id="mH" type="number" inputmode="numeric"></label>
+    <label>높이 (cm)<input id="mZ" type="number" inputmode="numeric"></label>
+  </div>
+  <svg id="mPic" aria-hidden="true"></svg>
+  <p id="mMsg" aria-live="polite">가로는 앞에서 봤을 때의 폭, 깊이는 벽에서 튀어나오는 길이예요.</p>
+  <div class="go"><button type="button" id="mNo" class="soft">취소</button><button type="button" id="mDel" class="soft">목록에서 지우기</button><button id="mOk" class="main"></button></div>
+</form></dialog>
+<script src="data.js"></script><script src="score.js"></script><script src="draw.js"></script><script src="game.js"></script>
+</body></html>
