@@ -1,6 +1,6 @@
 // 계정: 이메일과 비밀번호로 로그인하고 방을 Firebase에 저장한다. 화면은 game.js가 맡는다
 // key와 project는 비밀번호가 아니라 주소 같은 것이다. 누가 무엇을 읽고 쓸 수 있는지는 firestore.rules가 정한다
-const FIRE={key:'',project:'',auth:'https://identitytoolkit.googleapis.com/v1/',token:'https://securetoken.googleapis.com/v1/',data:'https://firestore.googleapis.com/v1/'};
+const FIRE={key:'AIzaSyCP066aHWeH-PoT41Po1e-oHQyJOO-8BBs',project:'my-first-room-72a8d',auth:'https://identitytoolkit.googleapis.com/v1/',token:'https://securetoken.googleapis.com/v1/',data:'https://firestore.googleapis.com/v1/'};
 const Cloud=(()=>{ let pass={uid:'',id:'',till:0}; // 한 시간짜리 출입증
   const fail=code=>Object.assign(new Error(code),{code});
   async function call(url,opt,ms=15000){ let r; try{ r=await fetch(url,{...opt,signal:AbortSignal.timeout?.(ms)}); }catch{ throw fail('OFFLINE'); }

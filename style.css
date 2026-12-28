@@ -118,4 +118,4 @@ dialog h2{font-size:26px;line-height:1.25}#opts{display:grid;gap:8px}#opts butto
 #shop .lock svg{opacity:.45}#shop .lock span{font-weight:600}
 [data-k=h0],[data-k=h3]{cursor:nwse-resize}[data-k=h1],[data-k=h2]{cursor:nesw-resize}
 [data-k=h4],[data-k=h5]{cursor:ew-resize}[data-k=h6],[data-k=h7]{cursor:ns-resize}
-.tick{display:flex;align-items:center;gap:8px;min-height:44px;font-size:15px}.tick input{width:22px;height:22px;min-height:0;margin:0}#aMsg{font-weight:600;min-height:1.55em;color:light-dark(#c01f24,#ff9a9c)}#aMsg.ok{color:inherit}#aTabs button{flex:1}#yMail{overflow-wrap:anywhere}
+.tick{display:flex;align-items:center;gap:8px;min-height:44px;font-size:15px}.tick input{width:22px;height:22px;min-height:0;margin:0}#aMsg{font-weight:600;min-height:1.55em;color:light-dark(#c01f24,#ff9a9c)}#aMsg.ok{color:inherit}#aTabs button{flex:1}#yMail{overflow-wrap:anywhere}#aInfo{font-size:15px}#aInfo summary{cursor:pointer;min-height:32px}#aInfo p{font-size:14px}
