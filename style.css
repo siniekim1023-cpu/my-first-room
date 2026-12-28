@@ -65,7 +65,7 @@ small{font-size:13px}
 #shop p,#shop h3{grid-column:1/-1}#shop .dots{grid-column:1/-1;justify-content:flex-start}#shop .dots i{border-radius:7px}
 
 .end{display:grid;gap:28px;align-items:center;min-height:100vh}
-.end>div{display:grid;gap:14px}#shot,#sShot{max-height:80vh}
+.end>:is(div,form){display:grid;gap:14px}#booth input{font-size:22px;min-height:56px}#booth label{font-size:16px}#bPic{max-height:84vh}#shot,#sShot{max-height:80vh}
 #rType{font-size:clamp(40px,7vw,64px);color:var(--pop)}#rScore{font-size:30px;color:#fff;white-space:normal}
 #bars{display:grid;gap:8px}#bars div{display:grid;grid-template-columns:8.2em 1fr 3.8em;gap:10px;align-items:center}
 #bars i{height:16px;background:var(--deep);border-radius:4px;overflow:hidden}#bars i b{display:block;height:100%;background:var(--pop)}
@@ -98,3 +98,4 @@ dialog h2{font-size:26px;line-height:1.25}#opts{display:grid;gap:8px}#opts butto
  #shop.strip{display:flex}.strip>*{flex:0 0 108px!important}.strip>p{flex:1 0 180px!important;align-self:center}
  .dots button{width:34px;padding:7px 3px}.dots i{width:28px;height:28px}
 }
+#topDel{background:none;justify-self:start;padding-inline:0;font-size:14px;font-weight:400;text-decoration:underline}
