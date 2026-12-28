@@ -2,7 +2,8 @@
 const $=id=>document.getElementById(id), KEY='firstroom.v2', OLD='firstroom.v1', clone=o=>JSON.parse(JSON.stringify(o));
 const tpl=id=>ROOMS.find(r=>r.id===id), pc=R=>`${pyeong(R)}평`;
 const setup=r=>clone({W:r.W,H:r.H,opens:r.opens,blocks:r.blocks,fixed:r.fixed});
-let db={prac:null,mine:null,own:[],best:{},needs:['sleep','study','cloth'],view:{prac:'art',mine:'art'}};
+const blank=()=>({prac:null,mine:null,own:[],best:{},needs:['sleep','study','cloth'],view:{prac:'art',mine:'art'}});
+let db=blank();
 let S=null, M='prac', sel=-1, tab='', showFlow=false, past=[], page='start';
 const R=()=>M==='mine'?S.room:tpl(S.room), mine=()=>M==='mine';
 
@@ -33,7 +34,10 @@ const HERO=[I('rug',130,150,0,1),I('bed',0,0,0,2),I('desk',150,0,0,0),I('chair',
 function start(){ S=null; const m=db.mine;
   draw($('heroA'),ROOMS[1],{items:HERO},{mode:'art',pad:18}); draw($('heroB'),ROOMS[1],{items:HERO},{mode:'plan',pad:18});
   $('mineNote').textContent=m?`${m.room.W}×${m.room.H}cm 방, 가구 ${m.items.length}개. 이어서 꾸며요.`:'내 방 구조와 내 가구를 실제 치수로 넣어 꾸며요.';
-  $('resume').hidden=!db.prac?.items.length; show('start'); }
+  $('resume').hidden=!db.prac?.items.length; $('wipe').hidden=!(db.prac||db.mine||db.own.length||Object.keys(db.best).length); show('start'); }
+// 발표회 부스처럼 한 컴퓨터를 여러 명이 쓸 때 다음 사람을 위해 비운다
+$('wipe').onclick=()=>$('clear').showModal(); $('cNo').onclick=()=>$('clear').close();
+$('cYes').onclick=()=>{ $('clear').close(); db=blank(); S=null; M='prac'; tab=''; past=[]; try{ localStorage.removeItem(KEY); localStorage.removeItem(OLD); }catch{} start(); };
 function pick(){ S=null; const same=l=>l.length===db.needs.length&&l.every(k=>db.needs.includes(k));
   $('presets').innerHTML=PRESETS.map(([n,l],k)=>`<button data-p="${k}" aria-pressed="${same(l)}">${n}</button>`).join(''); chips($('pNeeds'),db.needs);
   if(!$('rooms').children.length||page!=='pick'){ $('rooms').innerHTML=ROOMS.map(r=>`<button data-r="${r.id}"><svg id="th-${r.id}" aria-hidden="true"></svg><b>${r.name}</b><span>${r.note}</span><span>예산 ${r.budget}만 원${db.best[r.id]!=null?`, 내 최고 ${db.best[r.id]}점`:''}</span></button>`).join('');

@@ -8,6 +8,8 @@
 
 ## 실행
 
+바로 해보기: https://siniekim1023-cpu.github.io/my-first-room/ (QR코드는 `qr.png`)
+
 설치할 것 없이 `index.html`을 브라우저로 열면 됩니다. 기록은 사용하는 브라우저에만 저장됩니다.
 
 ## 파일
