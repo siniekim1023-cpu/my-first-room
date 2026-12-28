@@ -6,6 +6,11 @@ const cross=(a,b)=>a.x<b.x+b.w&&b.x<a.x+a.w&&a.y<b.y+b.h&&b.y<a.y+a.h;
 const hit=(a,b)=>cross(rect(a),rect(b));
 const pyeong=R=>((R.W*R.H-R.blocks.filter(b=>b.k==='wall').reduce((a,b)=>a+b.w*b.h,0))/33058).toFixed(1);
 
+for(const r of ROOMS) r.name=`${pyeong(r)}평 ${r.n}`;
+// 좌우를 뒤집은 같은 구조. 랜덤으로 나올 때 두 배로 다양해진다
+const mirror=r=>({...r,opens:r.opens.map(o=>o.side%2?{...o,side:4-o.side}:{...o,pos:r.W-o.pos-o.len}),
+  blocks:r.blocks.map(b=>({...b,x:r.W-b.x-b.w,...(b.k!=='bath'?{}:b.side%2?{side:4-b.side}:{pos:b.w-b.pos-b.len})})),fixed:r.fixed.map(f=>({...f,x:r.W-f.x-rect(f).w,r:f.r%2?4-f.r:f.r}))});
+
 function canPlace(R,items,it,skip){
   const a=rect(it), under=!!def(it).under;
   if(a.x<0||a.y<0||a.x+a.w>R.W||a.y+a.h>R.H) return false;

@@ -57,13 +57,24 @@ const PRESETS = [
 const fx=(t,x,y,r,w)=>({t,x,y,r,c:0,w:w||ITEMS[t].w,h:ITEMS[t].h});
 const door=(side,pos,len=90)=>({k:'door',side,pos,len}), win=(side,pos,len)=>({k:'win',side,pos,len});
 const bath=(x,y,w,h,side,pos)=>({k:'bath',x,y,w,h,side,pos,len:70}), wall=(x,y,w,h)=>({k:'wall',x,y,w,h});
+// kind: norm 일반적인 집, odd 특이한 집, two 1.5룸·투룸. 실제 원룸에서 볼 수 있는 유형을 본뜬 것이고 특정 집의 도면은 아니다
+const KINDS_OF_HOME = {any:'아무 집이나', norm:'일반적인 집', odd:'특이한 집', two:'1.5룸·투룸'};
 const ROOMS = [
-  {id:'s',name:'3.8평 미니 원룸',budget:65,note:'욕실은 공용, 한 뼘도 아까운 방',W:300,H:420,opens:[door(0,30),win(2,90,120)],blocks:[],fixed:[fx('sink',180,360,2,120),fx('fridge',240,300,1)]},
-  {id:'m',name:'5.9평 기본 원룸',budget:90,note:'가장 흔한 구조, 처음이라면 여기부터',W:360,H:540,opens:[door(0,240),win(2,90,180)],blocks:[bath(0,390,150,150,3,30)],fixed:[fx('sink',300,300,1),fx('fridge',300,240,1)]},
-  {id:'n',name:'5.6평 길쭉한 원룸',budget:80,note:'폭 270cm, 통로를 지키는 게 관건',W:270,H:690,opens:[door(0,165),win(2,60,150)],blocks:[bath(0,540,150,150,3,30)],fixed:[fx('sink',0,390,3),fx('fridge',0,330,3)]},
-  {id:'g',name:'6평 ㄱ자 원룸',budget:90,note:'꺾인 자리를 어떻게 쓸지 정하는 방',W:480,H:480,opens:[door(0,360),win(2,220,180),win(1,200,90)],blocks:[wall(0,0,180,180),bath(0,330,150,150,3,40)],fixed:[fx('sink',420,150,1),fx('fridge',420,90,1)]},
-  {id:'l',name:'8.2평 넓은 원룸',budget:130,note:'한 공간을 나눠 쓰는 솜씨가 필요한 방',W:450,H:600,opens:[door(0,240),win(2,120,210)],blocks:[bath(0,420,180,180,3,30)],fixed:[fx('sink',390,390,1),fx('fridge',390,330,1)]},
-  {id:'h',name:'8.2평 1.5룸',budget:130,note:'침실과 거실이 벽으로 나뉜 방',W:480,H:570,opens:[door(0,210),win(2,90,180),win(1,285,70)],blocks:[wall(0,270,300,10),wall(390,270,90,10),bath(330,420,150,150,1,20)],fixed:[fx('sink',0,420,3),fx('fridge',0,360,3)]},
+  {id:'s',kind:'norm',n:'미니 원룸',budget:65,note:'욕실은 공용, 한 뼘도 아까운 방',W:300,H:420,opens:[door(0,30),win(2,90,120)],blocks:[],fixed:[fx('sink',180,360,2,120),fx('fridge',240,300,1)]},
+  {id:'m',kind:'norm',n:'기본 원룸',budget:90,note:'가장 흔한 구조, 처음이라면 여기부터',W:360,H:540,opens:[door(0,240),win(2,90,180)],blocks:[bath(0,390,150,150,3,30)],fixed:[fx('sink',300,300,1),fx('fridge',300,240,1)]},
+  {id:'l',kind:'norm',n:'넓은 원룸',budget:130,note:'한 공간을 나눠 쓰는 솜씨가 필요한 방',W:450,H:600,opens:[door(0,240),win(2,120,210)],blocks:[bath(0,420,180,180,3,30)],fixed:[fx('sink',390,390,1),fx('fridge',390,330,1)]},
+  {id:'k',kind:'norm',n:'분리형 원룸',budget:95,note:'주방이 벽으로 나뉘어 냄새가 덜 넘어오는 방',W:330,H:630,opens:[door(0,220),win(2,75,180)],blocks:[wall(0,390,190,10),wall(290,390,40,10),bath(0,480,150,150,3,30)],fixed:[fx('sink',270,405,1,120),fx('fridge',0,405,3)]},
+  {id:'v',kind:'norm',n:'베란다 있는 원룸',budget:95,note:'세탁기는 베란다에, 볕은 한 겹 안쪽에',W:330,H:640,opens:[door(0,220),win(2,40,250)],blocks:[wall(0,120,75,10),wall(255,120,75,10),bath(0,490,150,150,3,30)],fixed:[fx('sink',270,390,1),fx('fridge',270,330,1),fx('wash',0,0,0)]},
+  {id:'n',kind:'odd',n:'길쭉한 원룸',budget:80,note:'폭 270cm, 통로를 지키는 게 관건',W:270,H:690,opens:[door(0,165),win(2,60,150)],blocks:[bath(0,540,150,150,3,30)],fixed:[fx('sink',0,390,3),fx('fridge',0,330,3)]},
+  {id:'g',kind:'odd',n:'ㄱ자 원룸',budget:90,note:'꺾인 자리를 어떻게 쓸지 정하는 방',W:480,H:480,opens:[door(0,360),win(2,220,180),win(1,200,90)],blocks:[wall(0,0,180,180),bath(0,330,150,150,3,40)],fixed:[fx('sink',420,150,1),fx('fridge',420,90,1)]},
+  {id:'t',kind:'odd',n:'볼록한 원룸',budget:90,note:'창가만 볼록 튀어나와 침대 자리가 고민인 방',W:480,H:510,opens:[door(0,180),win(2,150,180)],blocks:[wall(0,0,120,150),wall(360,0,120,150),bath(330,360,150,150,1,40)],fixed:[fx('sink',0,330,3),fx('fridge',0,270,3)]},
+  {id:'p',kind:'odd',n:'기둥 있는 원룸',budget:85,note:'창가 한가운데 기둥이 버티고 있는 방',W:380,H:500,opens:[door(0,90),win(2,20,130),win(2,245,120)],blocks:[wall(170,0,60,60),bath(230,350,150,150,1,30)],fixed:[fx('sink',0,330,3),fx('fridge',0,270,3)]},
+  {id:'b',kind:'odd',n:'욕실이 가운데 있는 원룸',budget:90,note:'욕실 뒤에 숨은 자리가 생기는 방',W:450,H:480,opens:[door(0,40),win(2,150,200)],blocks:[bath(165,330,140,150,1,40)],fixed:[fx('sink',0,170,3),fx('fridge',0,110,3)]},
+  {id:'c',kind:'odd',n:'현관 복도가 긴 원룸',budget:80,note:'복도를 지나야 방이 나오는 구조',W:480,H:480,opens:[door(0,360),win(2,120,180)],blocks:[wall(0,300,330,180),bath(0,150,150,150,3,40)],fixed:[fx('sink',420,150,1,120),fx('fridge',420,90,1)]},
+  {id:'r',kind:'odd',n:'모서리 창 원룸',budget:85,note:'두 벽이 창문이라 키 큰 가구 둘 곳이 적은 방',W:420,H:450,opens:[door(0,250),win(2,220,180),win(3,20,160)],blocks:[bath(0,300,150,150,3,40)],fixed:[fx('sink',0,145,3),fx('fridge',0,85,3)]},
+  {id:'h',kind:'two',n:'1.5룸',budget:130,note:'침실과 거실이 벽으로 나뉜 방',W:480,H:570,opens:[door(0,210),win(2,90,180),win(1,285,70)],blocks:[wall(0,270,300,10),wall(390,270,90,10),bath(330,420,150,150,1,20)],fixed:[fx('sink',0,420,3),fx('fridge',0,360,3)]},
+  {id:'q',kind:'two',n:'작은방 딸린 투룸',budget:160,note:'작은방을 옷방으로 쓸지 공부방으로 쓸지',W:600,H:540,opens:[door(0,355),win(2,80,180),win(1,360,120),win(2,400,150)],blocks:[wall(340,0,10,180),wall(340,270,10,60),wall(340,420,10,120),wall(0,290,340,10),bath(450,390,150,150,1,40)],fixed:[fx('sink',540,200,1),fx('fridge',540,140,1)]},
+  {id:'d',kind:'two',n:'나란한 투룸',budget:170,note:'같은 크기 방 두 개, 하나씩 역할을 정해 보기',W:660,H:560,opens:[door(0,360),win(2,70,180),win(2,410,180)],blocks:[wall(325,0,10,280),wall(0,280,220,10),wall(310,280,40,10),wall(440,280,220,10),bath(510,410,150,150,1,40)],fixed:[fx('sink',0,400,3),fx('fridge',0,340,3)]},
 ];
 
 // 첫 번째 보기가 정답이고, 화면에는 섞어서 보여준다

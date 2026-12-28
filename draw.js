@@ -97,6 +97,11 @@ function gaps(R,items,it,skip,fs){
 }
 const ruler=(x,y,X,Y,d,fs,c=INK)=>{ const v=x===X; return `<g pointer-events="none"><path d="M${x} ${y}L${X} ${Y}${v?`M${x-6} ${y}h12M${X-6} ${Y}h12`:`M${x} ${y-6}v12M${X} ${Y-6}v12`}" stroke="${c}" stroke-width="2" fill="none"/><text x="${(x+X)/2}" y="${(y+Y)/2+fs*.36}" font-size="${fs}" ${c==='#fff'?'text-anchor="middle" fill="#fff" stroke="var(--bg)" stroke-width="10" paint-order="stroke"':HALO.replace(INK,c)}>${d}</text></g>`; };
 
+// 끄는 동안에는 손가락이 닿은 원래 요소를 지우지 않고 숨겨 둔다 (휴대폰에서 끌기가 끊기지 않게)
+function putLayer(svg,html){ let L=svg.querySelector('g.layer:not(.held)'); if(!L){ L=document.createElementNS('http://www.w3.org/2000/svg','g'); L.setAttribute('class','layer'); svg.prepend(L); } L.innerHTML=html; }
+// 저장된 사진(data:)을 한 번만 풀어서 주소로 쓴다
+const photoURL=(m=>src=>{ if(!m.has(src)){ const b=atob(src.split(',')[1]); m.set(src,URL.createObjectURL(new Blob([Uint8Array.from(b,c=>c.charCodeAt(0))],{type:'image/jpeg'}))); } return m.get(src); })(new Map());
+
 function draw(svg,R,S,o={}){
   const {W,H}=R, id=svg.id, plan=o.mode==='plan', items=S.items||[], live=o.live, fs=o.fs=Math.max(W,H)/27;
   const [f,g,,tile]=FLOORS[S.floor||0], wallC=plan?INK:WALLS[S.wall||0][0], T=15, pad=o.pad??(plan?64:T+3), far=plan&&o.pad==null?T+5:pad;
@@ -106,13 +111,14 @@ function draw(svg,R,S,o={}){
   const big=`M${-T-1} ${-T-1}H${W+T+1}V${H+T+1}H${-T-1}z`, holes=cut.map(b=>{ const x0=b.x===0?-T-1:b.x+T,x1=b.x+b.w===W?W+T+1:b.x+b.w-T,y0=b.y===0?-T-1:b.y+T,y1=b.y+b.h===H?H+T+1:b.y+b.h-T; return `M${x0} ${y0}H${x1}V${y1}H${x0}z`; }).join('');
   let s=`<defs><pattern id="${id}f" width="60" height="${tile?60:180}" patternUnits="userSpaceOnUse">${box(0,0,60,180,f,0)}<path d="${tile?'M0 0H60M0 0V60':'M0 0V180M30 0V180M0 1H30M30 91H60'}" stroke="${g}" stroke-width="2"/></pattern><clipPath id="${id}c"><path d="${big+holes}" clip-rule="evenodd"/></clipPath><clipPath id="${id}r">${box(0,0,W,H,'#000',0)}</clipPath></defs>`;
   s+=`<g clip-path="url(#${id}c)">`+box(-T,-T,W+2*T,H+2*T,wallC,plan?0:6)+box(0,0,W,H,plan?'#fff':`url(#${id}f)`,0);
+  const P=o.edit&&S.photo; if(P) s+=`<image href="${photoURL(P.src)}" x="${-P.x/P.w*W}" y="${-P.y/P.h*H}" width="${W/P.w}" height="${H/P.h}" preserveAspectRatio="none" opacity=".6" clip-path="url(#${id}r)"/>`;
   if(plan) s+=`<path d="${reps(W/50-.01,k=>`M${(k+1)*50} 0V${H}`)}${reps(H/50-.01,k=>`M0 ${(k+1)*50}H${W}`)}" stroke="#2447b8" stroke-width="1" opacity=".16"/>`;
   else s+=`<path d="M0 0H${W}V9H9V${H}H0z" fill="#14204d1f"/><g clip-path="url(#${id}r)">`+R.opens.map(p=>p.k==='win'?`<path transform="${frame(R,p.side)}" d="M${p.pos} 0h${p.len}l40 ${(p.side%2?W:H)*.42}h${-p.len}z" fill="#fff6c9" opacity=".36"/>`:'').join('')+'</g>';
   R.opens.forEach((p,k)=>{ const on=o.sel==='o'+k, c=on?RED:plan?INK:'#fff', hold=o.edit?box(p.pos,-T-8,p.len,T+30,'transparent',0):'';
     s+=`<g ${o.edit?`class="it" data-k="o${k}"`:''} transform="${frame(R,p.side)}">${hold}`+(p.k==='win'
       ? box(p.pos,-T,p.len,T,plan?'#fff':'#8fd0f5',0)+(plan?`<path d="M${p.pos} ${-T+1}h${p.len}M${p.pos} ${-T/2}h${p.len}M${p.pos} -1h${p.len}M${p.pos} ${-T}v${T}M${p.pos+p.len} ${-T}v${T}" stroke="${on?RED:'#2447b8'}" stroke-width="${on?4:2}"/>`:box(p.pos,-9,p.len,2.4,'#fff',0))
       : box(p.pos,-T,p.len,T+1,plan?'#fff':f,0)+`<path d="M${p.pos} 0v${p.len}a${p.len} ${p.len} 0 0 0 ${p.len} ${-p.len}" fill="${plan?'none':'#ffffff30'}" stroke="${c}" stroke-width="${on?4:2}" ${plan?'stroke-dasharray="none"':''}/>`)+'</g>'; });
-  R.blocks.forEach((b,k)=>{ const on=o.sel==='b'+k, key=o.edit?`class="it" data-k="b${k}"`:'', edge=on?RED:wallC;
+  R.blocks.forEach((b,k)=>{ const on=o.sel==='b'+k, key=o.edit?`class="it" data-k="b${k}" ${P?'opacity=".72"':''}`:'', edge=on?RED:wallC;
     if(b.k==='wall') { s+=`<g ${key}>`+box(b.x,b.y,b.w,b.h,on?RED:wallC,0)+(outer(b)?box(b.x,b.y,b.w,b.h,'transparent',0):'')+(plan||outer(b)?'':box(b.x,b.y+b.h,b.w,5,'#14204d22',0))+'</g>'; return; }
     const m=4, L=b.side%2?[b.side===1?b.x+m:b.x+b.w-m,b.y+b.pos,0,b.len]:[b.x+b.pos,b.side===2?b.y+m:b.y+b.h-m,b.len,0], wc=plan?`stroke="${INK}" stroke-width="1.6"`:'', low=b.side===0;
     s+=`<g ${key}>`+box(b.x,b.y,b.w,b.h,plan?'#eef2ff':'#cfe6f7',0)+box(b.x+m,b.y+m,b.w-2*m,b.h-2*m,'none',0,`stroke="${edge}" stroke-width="${2*m}"`)+`<path d="M${L[0]} ${L[1]}l${L[2]} ${L[3]}" stroke="${plan?'#fff':'#cfe6f7'}" stroke-width="${2*m+1}"/>`;
@@ -125,8 +131,6 @@ function draw(svg,R,S,o={}){
   R.opens.forEach(p=>{ if(p.k!=='door') return; const m=p.pos+p.len/2,[x,y]=[[m,H+7.5],[-7.5,m],[m,-7.5],[W+7.5,m]][p.side]; s+=`<text x="${x}" y="${y+4.6}" font-size="13" text-anchor="middle" fill="${INK}" pointer-events="none">문</text>`; });
   const layer=k=>def(items[k]).under?0:1, idx=items.map((_,k)=>k).sort((a,b)=>layer(a)-layer(b));
   s+=R.fixed.map((i,k)=>piece(i,o,o.edit?'f'+k:null,o.sel==='f'+k)).join('')+idx.map(k=>piece(items[k],o,live?k:null,live&&k===o.sel)).join('');
-  if(plan&&!o.bare){ const q=-T-24, z=fs*1.05; s+=ruler(0,q,W,q,W,z,'#fff')+ruler(q,0,q,H,H,z,'#fff'); if(live&&items[o.sel]) s+=gaps(R,items,items[o.sel],o.sel,fs); }
-  // 끄는 동안에는 손가락이 닿은 원래 요소를 지우지 않고 숨겨 둔다 (휴대폰에서 끌기가 끊기지 않게)
-  let L=svg.querySelector('g.layer:not(.held)'); if(!L){ L=document.createElementNS('http://www.w3.org/2000/svg','g'); L.setAttribute('class','layer'); svg.prepend(L); }
-  L.innerHTML=s;
+  if(plan&&!o.bare){ const q=-T-24, z=fs*1.05; s+=ruler(0,q,W,q,W,z,'#fff')+ruler(q,0,q,H,H,z,'#fff'); if(o.grip) s+=`<g class="it" data-k="h"><circle cx="${o.grip[0]}" cy="${o.grip[1]}" r="${fs*1.3}" fill="transparent"/><circle cx="${o.grip[0]}" cy="${o.grip[1]}" r="${fs*.55}" fill="#fff" stroke="${RED}" stroke-width="5"/></g>`; if(live&&items[o.sel]) s+=gaps(R,items,items[o.sel],o.sel,fs); }
+  putLayer(svg,s);
 }

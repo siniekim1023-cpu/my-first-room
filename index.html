@@ -1,14 +1,14 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>나의 첫 자취방</title>
-<meta name="claude:search" content="원룸에 가구를 배치하는 공간디자인 게임이자 방 꾸미기 도구. 배치 연습에서는 여러 집 구조를 골라 생활 방식에 맞게 가구를 놓고 자취 유형과 방 점검을 본다. 나의 방에서는 실제 방 치수와 문, 창문 위치를 넣고 내 가구를 cm 단위로 추가해 꾸민다. 일러스트와 평면도 두 가지로 볼 수 있고 바탕은 파란 도면. 인테리어 게임, 이사 배치도, room planner.">
+<title>나의 자취방</title>
+<meta name="claude:search" content="원룸에 가구를 배치하는 공간디자인 게임이자 방 꾸미기 도구. 배치 연습에서는 랜덤으로 나온 원룸과 투룸에 가구를 놓고 자취 유형을 본다. 나의 방에서는 평면도 사진 위에 실제 방 구조를 맞추고 내 가구를 cm 단위로 추가해 진짜 내 방과 드림룸을 꾸민 뒤 이미지로 저장한다. 일러스트와 평면도 두 가지로 볼 수 있고 바탕은 파란 도면. 인테리어 게임, 이사 배치도, room planner.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=IBM+Plex+Sans+KR:wght@400;600&display=swap">
 <link rel="stylesheet" href="style.css"></head><body>
 
 <main id="booth" class="end" hidden>
   <form id="bForm">
-    <h1>나의 첫 자취방</h1>
+    <h1>나의 자취방</h1>
     <p>방을 완성하면 닉네임과 함께 오늘의 방에 걸려요. 본명 대신 별명을 적어 주세요.</p>
     <label>닉네임 (8자까지)<input id="nick" maxlength="8" autocomplete="off" required></label>
     <button class="main">시작하기</button>
@@ -19,9 +19,9 @@
 
 <main id="start">
   <div class="pitch">
-    <h1>나의 첫 자취방</h1>
-    <p>연습용 방에서 가구 배치 감을 익히고, 진짜 내 방의 치수를 넣어 이사 전에 미리 꾸며 보세요.</p>
-    <button id="goPrac" class="door"><b>배치 연습</b><span>여러 집 구조를 골라 예산 안에서 꾸미고, 나는 어떤 자취 유형인지 확인해요.</span></button>
+    <h1>나의 자취방</h1>
+    <p>연습용 집에서 가구 배치 감을 익히고, 진짜 내 방과 가고 싶은 방을 미리 꾸며 보세요.</p>
+    <button id="goPrac" class="door"><b>배치 연습</b><span>흔한 집부터 특이한 집까지, 랜덤으로 나온 집을 꾸미고 자취 유형을 확인해요.</span></button>
     <button id="goMine" class="door main"><b>나의 방</b><span id="mineNote">내 방 구조와 내 가구를 실제 치수로 넣어 꾸며요.</span></button>
     <button id="resume" class="line" hidden>연습하던 방 이어서 하기</button>
     <button class="line next" hidden>다음 사람</button>
@@ -36,15 +36,41 @@
     <p>고른 것에 맞춰 방을 살펴봐요. 직접 더하거나 빼도 돼요.</p>
     <div id="presets"></div><div id="pNeeds" class="chips"></div>
   </section>
-  <section><h3>집 구조 고르기</h3><div id="rooms"></div></section>
+  <section>
+    <h3>어떤 집이 나올까요?</h3>
+    <div id="homes" class="chips" role="group" aria-label="집 종류"></div>
+    <div id="lot"><svg id="lotPic" role="img" aria-label="뽑힌 집 구조"></svg><div><h2 id="lotName"></h2><p id="lotNote"></p><p id="lotCash" class="num"></p>
+      <div class="go"><button id="lotGo" class="main">이 집 꾸미기</button><button id="lotMore">다시 뽑기</button></div></div></div>
+  </section>
+  <section><h3>직접 고르기</h3><div id="rooms" class="cards"></div><small>실제 원룸에서 볼 수 있는 구조 유형을 본떠 만들었어요. 특정 집의 도면은 아니에요.</small></section>
+</main>
+
+<main id="hub" hidden>
+  <header><button class="line back">처음으로</button><h2>나의 방</h2></header>
+  <section><h3>진짜 내 방</h3><p>지금 살거나 이사 갈 방을 실제 크기로 만들어요.</p><div id="slotReal" class="cards"></div></section>
+  <section><h3>드림룸</h3><p>언젠가 살고 싶은 방을 두 개까지 꾸며요. 더 만드는 기능은 준비 중이에요.</p><div id="slotDream" class="cards"></div></section>
+</main>
+
+<main id="fit" class="work" hidden>
+  <header><button id="fNo" class="line">취소</button><h2>사진에 방 맞추기</h2></header>
+  <section class="stage"><svg id="fPic" tabindex="0" aria-label="평면도 사진. 네 모서리 점을 끌어 방 안쪽 벽에 맞춰요."></svg></section>
+  <aside>
+    <p id="fSay" class="say" aria-live="polite"></p>
+    <div class="fields"><label>실제 가로 (cm)<input id="fW" type="number" inputmode="numeric"></label><label>실제 세로 (cm)<input id="fH" type="number" inputmode="numeric"></label></div>
+    <p>가로를 넣으면 세로는 사진 비율대로 계산돼요. 도면에 적힌 숫자가 mm라면 10으로 나눠 주세요. 3600이면 360cm예요.</p>
+    <button id="fGo" class="main">이 크기로 방 만들기</button>
+    <small>사진은 이 브라우저에만 저장되고 다른 곳으로 보내지 않아요.</small>
+  </aside>
 </main>
 
 <main id="edit" class="work" hidden>
-  <header><button class="line back">처음으로</button><h2>내 방 구조</h2><p id="eArea" class="num"></p></header>
+  <header><button id="eBack" class="line">나의 방</button><h2>방 구조</h2><p id="eArea" class="num"></p></header>
   <section class="stage"><svg id="blue" tabindex="0" aria-label="내 방 구조. 문, 창문, 욕실을 끌어서 옮겨요."></svg></section>
   <aside>
     <p id="eSay" class="say" aria-live="polite"></p>
+    <div class="go"><label id="ePhoto" class="file"><span>평면도 사진 넣기</span><input id="eFile" type="file" accept="image/*"></label><button id="eNoPhoto" class="soft" hidden>사진 빼기</button></div>
     <div class="fields">
+      <label class="wide">방 이름<input id="eTitle" maxlength="14" autocomplete="off"></label>
       <label>방 가로 (cm)<input id="eW" type="number" inputmode="numeric" min="150" max="1000"></label>
       <label>방 세로 (cm)<input id="eH" type="number" inputmode="numeric" min="150" max="1000"></label>
       <label class="wide">비슷한 구조에서 시작<select id="eBase"></select></label>
@@ -92,17 +118,17 @@
     <div id="goodBox"><h3>이 방의 좋은 점</h3><ul id="good" class="list"></ul></div>
     <div id="tipBox"><h3>이렇게 해 봐도 좋아요</h3><ul id="tips" class="list"></ul></div>
     <p id="rHung"></p>
-    <div class="go"><button id="again" class="main">방 고치기</button><button id="other" class="line">다른 방 꾸미기</button><button id="toMine" class="line">나의 방 만들기</button><button class="line next" hidden>다음 사람</button></div>
+    <div class="go"><button id="again" class="main">방 고치기</button><button class="line shoot">이미지로 저장</button><button id="other" class="line">다른 방 꾸미기</button><button id="toMine" class="line">나의 방 만들기</button><button class="line next" hidden>다음 사람</button></div>
   </div>
 </main>
 
 <main id="sheet" class="end" hidden>
   <svg id="sShot" role="img" aria-label="내 방 배치도"></svg>
   <div>
-    <h2>내 방 배치표</h2><p id="sInfo"></p>
+    <h2 id="sName"></h2><p id="sInfo"></p>
     <ul id="checks"></ul>
     <table><thead><tr><th>가구</th><th>크기 (cm)</th><th>왼쪽 벽에서</th><th>위쪽 벽에서</th></tr></thead><tbody id="sRows"></tbody></table>
-    <div class="go"><button id="sBack" class="main">더 꾸미기</button><button id="sCopy" class="line">배치표 복사</button><button class="line next" hidden>다음 사람</button></div>
+    <div class="go"><button id="sBack" class="main">더 꾸미기</button><button class="line shoot">이미지로 저장</button><button id="sCopy" class="line">배치표 복사</button><button class="line next" hidden>다음 사람</button></div>
   </div>
 </main>
 
@@ -110,6 +136,8 @@
 
 <dialog id="clear" aria-labelledby="cHead"><h2 id="cHead"></h2><p id="cText"></p>
   <div class="go"><button id="cNo" class="soft">취소</button><button id="cYes" class="main"></button></div></dialog>
+
+<dialog id="snap" aria-labelledby="snHead"><h2 id="snHead">이미지로 저장</h2><img id="snPic" alt="저장할 방 그림"><p>저장이 안 되면 그림을 길게 누르거나 오른쪽 클릭해서 저장하세요.</p><div class="go"><button id="snNo" class="soft">닫기</button><button id="snGo" class="main">저장하기</button></div></dialog>
 
 <dialog id="look" aria-labelledby="lName"><svg id="lPic" role="img" aria-label="전시된 방"></svg><h2 id="lName"></h2><p id="lType"></p><button id="lNo" class="main">닫기</button></dialog>
 
