@@ -89,7 +89,7 @@ const spin=(w,h,r)=>['',`translate(${h} 0) rotate(90)`,`translate(${w} ${h}) rot
 const frame=(R,s)=>{ const {a,u,n}=walls(R)[s]; return `matrix(${[...u,...n,...a].map(v=>+v.toFixed(4)).join(' ')})`; };
 
 function piece(i,o,key,on){
-  const d=def(i), a=rect(i), plan=o.mode==='plan', grow=Math.min(a.w,a.h)<50?8:0;
+  const d=def(i), a=rect(i), plan=o.mode==='plan', grow=!o.shape&&Math.min(a.w,a.h)<50?8:0;
   let s=`<g ${key!=null?`class="it" data-k="${key}"`:''} transform="translate(${i.x} ${i.y})" ${o.ghost&&on?'opacity=".45"':''}>`;
   if(!plan&&!d.under) s+=t_shadow(i,a);
   if(key!=null) s+=box(-grow,-grow,a.w+2*grow,a.h+2*grow,'transparent',0);
@@ -153,11 +153,14 @@ function draw(svg,R,S,o={}){
   if(plan) s+=`<path d="${reps(W/50-.01,k=>`M${(k+1)*50} 0V${H}`)}${reps(H/50-.01,k=>`M0 ${(k+1)*50}H${W}`)}" stroke="#2447b8" stroke-width="1" opacity=".16"/>`;
   else s+=`<path d="${line}" fill="none" stroke="#14204d1f" stroke-width="18"/>`+R.opens.map(p=>{ if(p.k!=='win') return ''; const n=walls(R)[p.side].n; return `<path transform="${frame(R,p.side)}" d="M${p.pos} 0h${p.len}l40 ${(Math.abs(n[0])>.7?W:H)*.42}h${-p.len}z" fill="#fff6c9" opacity=".36"/>`; }).join('');
   s+='</g>';
-  R.opens.forEach((p,k)=>{ const on=o.sel==='o'+k, c=on?RED:plan?INK:'#fff', hold=o.edit?box(p.pos,-T-8,p.len,T+30,'transparent',0):'';
-    s+=`<g ${o.edit&&!o.shape?`class="it" data-k="o${k}"`:''} transform="${frame(R,p.side)}">${hold}`+(p.k==='win'
-      ? box(p.pos,-T,p.len,T,plan?'#fff':'#8fd0f5',0)+(plan?`<path d="M${p.pos} ${-T+1}h${p.len}M${p.pos} ${-T/2}h${p.len}M${p.pos} -1h${p.len}M${p.pos} ${-T}v${T}M${p.pos+p.len} ${-T}v${T}" stroke="${on?RED:'#2447b8'}" stroke-width="${on?4:2}"/>`:box(p.pos,-9,p.len,2.4,'#fff',0))
+  const hand=o.edit||o.parts, E=o.shape?edgesOf(outline(R)):[]; // hand: 문, 창문, 욕실, 붙박이, 콘센트도 잡을 수 있는 화면
+  // 모양을 고칠 때 벽을 잡는 자리. 문과 창문이 그 위에 와서 따로 잡힌다
+  s+=E.map((w,k)=>{ const on=o.sel==='w'+k, d=`M${along(w,0).join(' ')}L${along(w,w.len).join(' ')}`; return `<g class="it" data-k="w${k}">${on?`<path d="${d}" stroke="${RED}" stroke-width="8"/>`:''}<path d="${d}" stroke="transparent" stroke-width="34"/></g>`; }).join('');
+  R.opens.forEach((p,k)=>{ const on=o.sel==='o'+k, c=on?RED:plan?INK:'#fff', hold=hand?box(p.pos,-T-8,p.len,T+30,'transparent',0):'';
+    s+=`<g ${hand?`class="it" data-k="o${k}"`:''} transform="${frame(R,p.side)}" ${o.ghost&&on?'opacity=".45"':''}>${hold}`+(p.k==='win'
+      ? box(p.pos,-T,p.len,T,plan?'#fff':'#8fd0f5',0)+(plan?`<path d="M${p.pos} ${-T+1}h${p.len}M${p.pos} ${-T/2}h${p.len}M${p.pos} -1h${p.len}M${p.pos} ${-T}v${T}M${p.pos+p.len} ${-T}v${T}" stroke="${on?RED:'#2447b8'}" stroke-width="${on?4:2}"/>`:box(p.pos,-9,p.len,2.4,'#fff',0)+(on?box(p.pos,-T+1.5,p.len,T-3,'none',0,`stroke="${RED}" stroke-width="4"`):''))
       : box(p.pos,-T,p.len,T+1,plan?'#fff':f,0)+`<path d="M${p.pos} 0v${p.len}a${p.len} ${p.len} 0 0 0 ${p.len} ${-p.len}" fill="${plan?'none':'#ffffff30'}" stroke="${c}" stroke-width="${on?4:2}"/>`)+'</g>'; });
-  R.blocks.forEach((b,k)=>{ const on=o.sel==='b'+k, key=o.edit&&!o.shape?`class="it" data-k="b${k}" ${P?'opacity=".72"':''}`:o.shape?'opacity=".6"':'', edge=on?RED:wallC;
+  R.blocks.forEach((b,k)=>{ const on=o.sel==='b'+k, key=(hand?`class="it" data-k="b${k}" `:'')+(P?`opacity="${o.shape?.6:.72}"`:o.ghost&&on?'opacity=".45"':''), edge=on?RED:wallC;
     if(b.k==='wall') { s+=`<g ${key}>`+box(b.x,b.y,b.w,b.h,on?RED:wallC,0)+(plan?'':box(b.x,b.y+b.h,b.w,5,'#14204d22',0))+'</g>'; return; }
     const m=4, L=b.side%2?[b.side===1?b.x+m:b.x+b.w-m,b.y+b.pos,0,b.len]:[b.x+b.pos,b.side===2?b.y+m:b.y+b.h-m,b.len,0], wc=plan?`stroke="${INK}" stroke-width="1.6"`:'', low=b.side===0;
     s+=`<g ${key}>`+box(b.x,b.y,b.w,b.h,plan?'#eef2ff':'#cfe6f7',0)+box(b.x+m,b.y+m,b.w-2*m,b.h-2*m,'none',0,`stroke="${edge}" stroke-width="${2*m}"`)+`<path d="M${L[0]} ${L[1]}l${L[2]} ${L[3]}" stroke="${plan?'#fff':'#cfe6f7'}" stroke-width="${2*m+1}"/>`;
@@ -166,16 +169,18 @@ function draw(svg,R,S,o={}){
     s+=`<text x="${b.x+b.w/2}" y="${low?b.y+b.h-24:b.y+Math.min(46,b.h*.32)}" font-size="${Math.min(fs,18)}" text-anchor="middle" fill="${INK}">욕실</text></g>`; });
   if(o.cells){ const {nx,ny,go}=o.cells; let d=''; for(let y=0;y<ny;y++) for(let x=0;x<nx;x++) if(go[y*nx+x]){ let e=x; while(e<nx&&go[y*nx+e]) e++; d+=`M${x*5} ${y*5}h${(e-x)*5}v5h${(x-e)*5}z`; x=e; } s+=`<path d="${d}" fill="${plan?'#9cc0ff':'#b4d2ff'}" opacity="${plan?.6:.72}" pointer-events="none"/>`; }
   R.opens.forEach(p=>{ if(p.k!=='door') return; const [x,y]=at(R,p,p.pos+p.len/2,-7.5); s+=`<text x="${x}" y="${y+4.6}" font-size="13" text-anchor="middle" fill="${INK}" pointer-events="none">문</text>`; });
-  const layer=k=>def(items[k]).under?0:1, idx=items.map((_,k)=>k).sort((a,b)=>layer(a)-layer(b)), edit=o.edit&&!o.shape;
-  s+=R.fixed.map((i,k)=>piece(i,o,edit?'f'+k:null,o.sel==='f'+k)).join('')+idx.map(k=>piece(items[k],o,live?k:null,live&&k===o.sel)).join('');
+  const layer=k=>def(items[k]).under?0:1, idx=items.map((_,k)=>k).sort((a,b)=>layer(a)-layer(b));
+  s+=R.fixed.map((i,k)=>piece(i,o,hand?'f'+k:null,o.sel==='f'+k)).join('')+idx.map(k=>piece(items[k],o,live?k:null,live&&k===o.sel)).join('');
   // 콘센트는 벽 속에 그려서 가구에 가려지지 않는다
-  (R.outs||[]).forEach((p,k)=>{ const n=stick(R,p)?.n||[0,0], on=o.sel==='p'+k; s+=`<g ${edit?`class="it" data-k="p${k}"`:'pointer-events="none"'} transform="translate(${p.x-n[0]*7} ${p.y-n[1]*7})">${edit?circ(0,0,20,'transparent'):''}${circ(0,0,8,on?RED:'#fff',`stroke="${on?'#fff':INK}" stroke-width="2"`)}<path d="M-2.6 -2.6v5.2M2.6 -2.6v5.2" stroke="${on?'#fff':INK}" stroke-width="2" stroke-linecap="round"/></g>`; });
+  (R.outs||[]).forEach((p,k)=>{ const n=stick(R,p)?.n||[0,0], on=o.sel==='p'+k; s+=`<g ${hand?`class="it" data-k="p${k}"`:'pointer-events="none"'} transform="translate(${p.x-n[0]*7} ${p.y-n[1]*7})">${hand?circ(o.live?-n[0]*12:0,o.live?-n[1]*12:0,o.shape?12:20,'transparent'):''}${circ(0,0,8,on?RED:'#fff',`stroke="${on?'#fff':INK}" stroke-width="2"`)}<path d="M-2.6 -2.6v5.2M2.6 -2.6v5.2" stroke="${on?'#fff':INK}" stroke-width="2" stroke-linecap="round"/></g>`; });
   for(const {path,len} of o.cords||[]){ const c=len>CORD?RED:'#1d7f4e', d='M'+path.map(p=>p.join(' ')).join('L'), m=path[path.length>>1]; s+=`<g fill="none" stroke-linejoin="round" stroke-linecap="round" pointer-events="none"><path d="${d}" stroke="#fff" stroke-width="8"/><path d="${d}" stroke="${c}" stroke-width="4" ${len>CORD?'stroke-dasharray="9 8"':''}/></g>`+(len>20?pill(...m,len+'cm',fs*.8,c):''); }
   if(plan&&!o.bare&&!o.shape){ const q=-T-24, z=fs*1.05; s+=ruler(0,q,W,q,W,z,'#fff')+ruler(q,0,q,H,H,z,'#fff'); if(live&&items[o.sel]&&!o.size&&!o.cords?.length) s+=gaps(R,items,items[o.sel],o.sel,fs); }
-  if(o.size&&items[o.sel]) s+=sizeTags(R,items[o.sel],fs);
+  if(o.size) s+=o.size.len&&o.size.k!=='bath'?pill(...at(R,o.size,o.size.pos+o.size.len/2,fs*1.3),`${o.size.len}cm`,fs*.95):sizeTags(R,o.size,fs);
+  if(o.pull) s+=pulls(o.pull.box,fs,o.pull);
+  if(o.ends){ const p=o.ends, {u}=walls(R)[p.side]; for(const k of p.len<fs*2.6?[1]:[0,1]){ const f=(k?1:-1)*fs*.8; s+=knob('h'+(k+(Math.abs(u[0])>.7?4:6)),...at(R,p,p.pos+(k?p.len:0),-T/2),fs*.5,fs*1.4,0,u[0]*f,u[1]*f); } }
+  if(o.shape) s+=E.map((w,k)=>knob('v'+k,...w.a,fs*.45,fs*1.3,o.sel==='v'+k)).join('');
   if(o.grip) s+=knob('h',...o.grip,fs*.55,fs*1.7);
-if(o.pull) s+=pulls(rect(items[o.sel]),fs,o.pull);
-  if(o.shape){ const E=edgesOf(outline(R)), z=fs*.95; // 벽마다 길이표를 달고, 길이표나 벽을 끌면 벽이 움직인다
-    s+=E.map((w,k)=>{ const on=o.sel==='w'+k, t=Math.round(w.len), [x,y]=along(w,w.len/2,-(T+z*.9+Math.abs(w.n[0])*pillW(t,z)*.4)), [a,b]=along(w,0),[c,d]=along(w,w.len), pw=pillW(t,z); return `<g class="it" data-k="w${k}"><path d="M${a} ${b}L${c} ${d}" stroke="${on?RED:'transparent'}" stroke-width="${on?8:34}"/>${on?`<path d="M${a} ${b}L${c} ${d}" stroke="transparent" stroke-width="34"/>`:''}${box(x-pw/2-6,y-z*1.2,pw+12,z*2.4,'transparent',0)}${pill(x,y,t,z,on?RED:INK)}</g>`; }).join('')+E.map((w,k)=>knob('v'+k,...w.a,fs*.45,fs*1.3,o.sel==='v'+k)).join(''); }
+  if(o.shape){ const z=fs*.95; // 벽마다 길이표를 달고, 길이표나 벽을 끌면 벽이 움직인다
+    s+=E.map((w,k)=>{ const on=o.sel==='w'+k, t=Math.round(w.len), [x,y]=along(w,w.len/2,-(T+z*.9+Math.abs(w.n[0])*pillW(t,z)*.4)), pw=pillW(t,z); return `<g class="it" data-k="w${k}">${box(x-pw/2-6,y-z*1.2,pw+12,z*2.4,'transparent',0)}${pill(x,y,t,z,on?RED:INK)}</g>`; }).join(''); }
   putLayer(svg,s);
 }
