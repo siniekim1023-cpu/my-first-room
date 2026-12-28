@@ -1,0 +1,13 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 자기 방만 읽고 쓸 수 있다. 그 밖의 것은 모두 막는다
+    match /users/{uid} {
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['nick', 'data'])
+        && request.resource.data.nick is string && request.resource.data.nick.size() <= 12
+        && request.resource.data.data is string && request.resource.data.data.size() < 300000;
+    }
+  }
+}

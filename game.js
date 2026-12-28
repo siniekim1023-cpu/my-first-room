@@ -1,5 +1,5 @@
 {
-const $=id=>document.getElementById(id), ADMIN=location.hash==='#booth-admin', BOOTH=ADMIN||location.hash==='#booth', KEY=BOOTH?'firstroom.booth':'firstroom.v2', WALL='firstroom.booth.rooms', OLD='firstroom.v1', clone=o=>JSON.parse(JSON.stringify(o));
+const $=id=>document.getElementById(id), ADMIN=location.hash==='#booth-admin', BOOTH=ADMIN||location.hash==='#booth', VER=+(document.currentScript?.src.split('v=')[1]||0), BASE=BOOTH?'firstroom.booth':'firstroom.v2', WALL='firstroom.booth.rooms', OLD='firstroom.v1', clone=o=>JSON.parse(JSON.stringify(o));
 const tpl=id=>ROOMS.find(r=>r.id===id), pc=R=>`${pyeong(R)}평`;
 const setup=r=>clone({W:r.W,H:r.H,poly:r.poly,opens:r.opens,blocks:r.blocks,fixed:r.fixed,outs:r.outs});
 const blank=()=>({prac:null,rooms:[],own:[],purse:{won:0,day:'',qday:'',q:0,seen:[],got:[]},needs:['sleep','study','cloth'],view:{prac:'art',mine:'art'}});
@@ -9,7 +9,10 @@ let S=null, M='prac', sel=-1, tab='', showFlow=false, past=[], page='start';
 const geo=(m=>s=>{ const r=tpl(s.room); if(!s.flip) return r; if(!m.has(r)) m.set(r,mirror(r)); return m.get(r); })(new Map());
 const R=()=>M==='mine'?S.room:geo(S), mine=()=>M==='mine';
 
-/* 저장: 이 브라우저에만 남는다. 읽을 때는 모양이 맞는 것만 받는다 */
+/* 저장: 로그인하지 않으면 이 브라우저에만, 로그인하면 계정에도 남는다. 읽을 때는 모양이 맞는 것만 받는다 */
+let me=null, link=null, seen=''; // 로그인한 사람, 계정과 어디까지 맞췄는지, 마지막으로 본 내용
+const ME='firstroom.me', KEY=()=>me?`firstroom.u.${me.uid}`:BASE, LINK=()=>`firstroom.l.${me.uid}`;
+const peek=k=>{ try{ return JSON.parse(localStorage.getItem(k)); }catch{ return null; } }, stow=(k,v)=>{ try{ localStorage.setItem(k,JSON.stringify(v)); return true; }catch{ return false; } }, drop=k=>{ try{ localStorage.removeItem(k); }catch{} };
 const LIMIT={real:1,dream:2}; // 드림룸을 더 만드는 건 나중에 앱에서 유료로 연다
 const num=(v,a,b)=>Number.isFinite(v)&&v>=a&&v<=b, arr=(a,f)=>Array.isArray(a)&&a.every(f);
 const okItem=i=>i&&Object.hasOwn(ITEMS,i.t)&&num(i.x,0,1000)&&num(i.y,0,1000)&&num(i.w,5,1000)&&num(i.h,5,1000)&&[0,1,2,3].includes(i.r)&&!!COLORS[i.c]&&(i.z==null||num(i.z,1,400))&&(i.n==null||(typeof i.n==='string'&&i.n.length<=14));
@@ -24,16 +27,17 @@ function renew(s){ if(!s.room.outs) s.room={...carve({...s.room,outs:[]}),outs:[
 const okPurse=p=>p&&num(p.won,0,1e7)&&[p.day,p.qday].every(t=>typeof t==='string'&&t.length<12)&&num(p.q,0,3)&&arr(p.seen,Number.isInteger)&&arr(p.got,t=>Object.hasOwn(ITEMS,t)&&!!ITEMS[t].won);
 function take(d){ if(!d) return; if(BOOTH&&typeof d.nick==='string'&&d.nick.length<=8) { db.nick=d.nick; db.id=d.id; } if(okPrac(d.prac)) db.prac=d.prac; const old=d.mine&&{...d.mine,id:1,kind:'real',name:'진짜 내 방'}; for(const r of [...(Array.isArray(d.rooms)?d.rooms:[]),...(old?[old]:[])]) if(okMine(r)&&db.rooms.filter(q=>q.kind===r.kind).length<LIMIT[r.kind]) db.rooms.push(renew(r)); if(okPurse(d.purse)) db.purse=d.purse; if(arr(d.own,okItem)) db.own=d.own; if(okNeeds(d.needs)) db.needs=d.needs;
   for(const m of ['prac','mine']) if(['art','plan'].includes(d.view?.[m])) db.view[m]=d.view[m]; }
-try{ const raw=localStorage.getItem(KEY); if(raw) take(JSON.parse(raw));
-  else if(!BOOTH) { const o=JSON.parse(localStorage.getItem(OLD)); if(o) take({prac:o.cur&&{...o.cur,wall:0,needs:['sleep','study','cloth','eat'],items:o.cur.items.map(i=>({t:i.t,x:i.x*30,y:i.y*30,r:i.r,c:i.c,w:ITEMS[i.t].w,h:ITEMS[i.t].h}))}}); }
-}catch{}
+function load(){ db=blank(); const d=peek(KEY()); try{ if(d) take(d);
+  else if(!BOOTH&&!me) { const o=peek(OLD); if(o) take({prac:o.cur&&{...o.cur,wall:0,needs:['sleep','study','cloth','eat'],items:o.cur.items.map(i=>({t:i.t,x:i.x*30,y:i.y*30,r:i.r,c:i.c,w:ITEMS[i.t].w,h:ITEMS[i.t].h}))}}); } }catch{} }
+const bare=()=>({...db,rooms:db.rooms.map(r=>({...r,photo:null}))}), body=()=>JSON.stringify(bare()); // 사진을 뺀 내용
 function save(){ if(S&&M==='prac') db.prac=S; else if(S){ const k=db.rooms.findIndex(r=>r.id===S.id); k<0?db.rooms.push(S):db.rooms[k]=S; }
-  try{ localStorage.setItem(KEY,JSON.stringify(db)); }catch{ try{ localStorage.setItem(KEY,JSON.stringify({...db,rooms:db.rooms.map(r=>({...r,photo:null}))})); }catch{} } } // 자리가 모자라면 사진만 빼고 저장
+  if(!stow(KEY(),db)) stow(KEY(),bare()); // 자리가 모자라면 사진만 빼고 저장
+  if(me){ const b=body(); if(b!==seen){ seen=b; link.dirty=true; stow(LINK(),link); tell('wait'); later(); } } }
 
 function show(v){ page=v; for(const n of ['booth','start','mart','pick','hub','fit','edit','play','result','sheet']) $(n).hidden=n!==v; scrollTo(0,0); }
 const chips=(el,list)=>{ el.innerHTML=Object.entries(NEEDS).map(([k,[n]])=>`<button type="button" data-n="${k}" aria-pressed="${list.includes(k)}">${n}</button>`).join(''); };
 const flip=(list,k)=>list.includes(k)?(list.length>1?list.filter(v=>v!==k):list):Object.keys(NEEDS).filter(v=>v===k||list.includes(v));
-const josa=(n,a,b)=>{ const c=n.charCodeAt(n.length-1)-0xAC00; return n+(c>=0&&c<11172?(c%28?a:b):`${a}(${b})`); };
+const josa=(n,a,b)=>{ const l=n.slice(-1), c=l.charCodeAt(0)-0xAC00, end=/\d/.test(l)?'013678'.includes(l):c>=0&&c<11172?c%28>0:null; return n+(end==null?`${a}(${b})`:end?a:b); };
 const on=(id,f)=>{ $(id).onclick=e=>{ const b=e.target.closest('button'); if(b) f(b.dataset,b); }; };
 
 /* 처음 화면과 방 고르기 */
@@ -43,7 +47,7 @@ function start(){ S=null;
   draw($('heroA'),ROOMS[1],{items:HERO},{mode:'art',pad:18}); draw($('heroB'),ROOMS[1],{items:HERO},{mode:'plan',pad:18});
   $('mineNote').textContent=db.rooms.length?`만든 방: ${db.rooms.map(r=>r.name).join(', ')}`:'평면도 사진과 실제 치수로 진짜 내 방과 드림룸을 만들어요.';
   $('goMart').hidden=BOOTH; $('martNote').textContent=db.purse.day===today()?`내 예산 ${WON(db.purse.won)}. 퀴즈를 풀어서 더 모으고 예쁜 가구를 사요.`:`내 예산 ${WON(db.purse.won)}. 오늘 출석 체크를 하면 ${WON(DAY)}을 받아요.`;
-  $('resume').hidden=!db.prac?.items.length; show('start'); }
+  $('resume').hidden=!db.prac?.items.length; tell(state); show('start'); }
 /* 부스 전용(주소 끝에 #booth): 닉네임으로 시작하고, 끝나면 다음 사람에게 넘긴다. 완성한 방은 이 컴퓨터의 '오늘의 방'에 걸린다 (#booth-admin 에서 내리기) */
 const okShow=g=>g&&typeof g.nick==='string'&&g.nick.length<=8&&arr(g.type,t=>typeof t==='string'&&t.length<90)&&g.type.length===2&&!!tpl(g.room)&&arr(g.items,okItem)&&!!FLOORS[g.floor]&&!!WALLS[g.wall];
 const shown=()=>{ try{ const l=JSON.parse(localStorage.getItem(WALL)); return Array.isArray(l)?l.filter(okShow):[]; }catch{ return []; } }, hang=l=>{ try{ localStorage.setItem(WALL,JSON.stringify(l.slice(0,40))); }catch{} };
@@ -54,9 +58,70 @@ on('gallery',d=>{ const l=shown(); if(d.down) return sure('이 방을 내릴까�
   const g=l[d.g]; draw($('lPic'),geo(g),g,{mode:'art'}); $('lName').textContent=`${g.nick}님의 ${g.type[0]} 방`; $('lType').textContent=`${tpl(g.room).name}. ${g.type[1]}`; $('look').showModal(); });
 $('lNo').onclick=()=>$('look').close(); $('allDown').onclick=()=>sure('모든 방을 내릴까요?','이 컴퓨터에 전시된 방이 모두 사라져요.','모두 내리기',()=>{ hang([]); booth(); });
 $('bForm').onsubmit=e=>{ e.preventDefault(); const n=$('nick').value.trim(); if(!n){ $('nick').value=''; return; } db=blank(); db.nick=n; db.id=Date.now(); M='prac'; tab=''; past=[]; save(); start(); };
-let yes=null; const sure=(head,text,ok,f)=>{ $('cHead').textContent=head; $('cText').textContent=text; $('cYes').textContent=ok; yes=f; $('clear').showModal(); };
-$('cNo').onclick=()=>$('clear').close(); $('cYes').onclick=()=>{ $('clear').close(); yes(); };
-document.querySelectorAll('.next').forEach(b=>{ b.hidden=!BOOTH; b.onclick=()=>sure('다음 사람에게 넘길까요?',`${db.nick}님이 꾸미던 내용은 지워지고 닉네임 화면으로 돌아가요. 배치 연습에서 완성한 방은 오늘의 방에 남아요.`,'넘기기',()=>{ S=null; db=blank(); try{ localStorage.removeItem(KEY); }catch{} booth(); }); });
+let yes=null, nay=null; const sure=(head,text,ok,f,no='취소',f2)=>{ $('cHead').textContent=head; $('cText').textContent=text; $('cYes').textContent=ok; $('cNo').textContent=no; $('cNo').hidden=!no; yes=f; nay=f2; if(!$('clear').open) $('clear').showModal(); };
+$('cNo').onclick=()=>{ $('clear').close(); nay?.(); }; $('cYes').onclick=()=>{ $('clear').close(); yes(); };
+document.querySelectorAll('.next').forEach(b=>{ b.hidden=!BOOTH; b.onclick=()=>sure('다음 사람에게 넘길까요?',`${db.nick}님이 꾸미던 내용은 지워지고 닉네임 화면으로 돌아가요. 배치 연습에서 완성한 방은 오늘의 방에 남아요.`,'넘기기',()=>{ S=null; db=blank(); try{ localStorage.removeItem(BASE); }catch{} booth(); }); });
+/* 계정: 닉네임과 비밀번호. 방은 늘 이 기기에 먼저 저장하고, 잠시 뒤 계정에도 저장한다. 평면도 사진은 계정으로 보내지 않는다 */
+const CLOUD=!BOOTH&&!!FIRE.key, GONE=['TOKEN_EXPIRED','USER_NOT_FOUND','USER_DISABLED','INVALID_REFRESH_TOKEN'], WRONG='닉네임이나 비밀번호가 맞지 않아요.';
+const OOPS={EMAIL_EXISTS:'이미 누가 쓰는 닉네임이에요. 다른 닉네임으로 해 보세요.',INVALID_LOGIN_CREDENTIALS:WRONG,INVALID_PASSWORD:WRONG,EMAIL_NOT_FOUND:WRONG,USER_NOT_FOUND:WRONG,WEAK_PASSWORD:'비밀번호는 여섯 글자 이상으로 적어 주세요.',TOO_MANY_ATTEMPTS_TRY_LATER:'너무 여러 번 시도했어요. 조금 뒤에 다시 해 주세요.',OFFLINE:'인터넷 연결을 확인하고 다시 해 주세요.',OLD:'새 버전이 나왔어요. 새로고침한 뒤 다시 로그인해 주세요.'};
+const STATE={ok:'계정에 저장됐어요',wait:'계정에 저장하는 중이에요',off:'지금은 이 기기에만 저장돼 있어요. 연결되면 계정에도 저장해요',old:'새 버전이 나왔어요. 새로고침해 주세요'};
+let state='ok', timer=0, busy=false, asking=false, stale=false, how='login'; // stale: 다른 기기에서 고쳤는지 먼저 봐야 한다
+function tell(s){ state=s; $('goAcct').hidden=!CLOUD; $('goAcct').textContent=me?`${me.nick}님, ${STATE[s]}`:'로그인하고 다른 기기에서도 이어 하기'; $('yState').textContent=STATE[s]+'.'; }
+const later=(ms=8000)=>{ if(!timer) timer=setTimeout(()=>{ timer=0; sync(); },ms); }, still=()=>{ clearTimeout(timer); timer=0; };
+const calm=()=>!document.querySelector('dialog[open],.held')&&page!=='fit'; // 묻거나 끄는 중에는 화면을 바꾸지 않는다
+const unmark=({v,stamp,...d})=>d, match=(at,base,dirty)=>{ link={at,sent:[],base,dirty}; stow(LINK(),link); tell(dirty?'wait':'ok'); }; // 계정과 맞춘 때를 적어 둔다
+async function sync(last){ still(); if(!me||busy||asking||state==='old'||!(stale||link.dirty)) return; const who=me; let wait=0; busy=true;
+  try{ if(stale){ if(!calm()){ wait=3000; return; } const r=await Cloud.read(who); if(me!==who) return; if(!calm()){ wait=3000; return; }
+      const far=r&&JSON.parse(r.data); if(far?.v>VER) return tell('old');
+      if(!r){ if(link.at) await Cloud.check(who).catch(e=>{ throw GONE.includes(e.code)?Object.assign(e,{code:'USER_NOT_FOUND'}):e; }); if(me!==who) return; link.at=''; link.dirty=true; }
+      else if(link.sent.includes(far.stamp)){ const b=JSON.stringify(unmark(far)); match(r.at,b,body()!==b); }
+      else if(r.at!==link.at) link.dirty?settle(far,r.at):adopt(far,r.at);
+      stale=false; if(asking) return; }
+    if(link.dirty){ const b=body(), stamp=Math.random().toString(36).slice(2); link.sent=[...link.sent,stamp].slice(-9); stow(LINK(),link);
+      const at=await Cloud.write({...who,at:link.at},JSON.stringify({...JSON.parse(b),v:VER,stamp}),last===true); if(me!==who) return; match(at,b,body()!==b); }
+    tell(link.dirty?'wait':'ok'); }
+  catch(e){ if(me!==who) return; if(GONE.includes(e.code)) lost(e.code); else if(['FAILED_PRECONDITION','ALREADY_EXISTS'].includes(e.code)||(e.code==='NOT_FOUND'&&link.at)){ stale=true; wait=1000; } else { tell('off'); wait=30000; } }
+  finally{ busy=false; if(me===who&&!asking&&(stale||link.dirty)) later(wait||8000); } }
+// 계정에 있는 내용을 이 기기로 가져온다. 사진은 이 기기 것을 그대로 쓴다
+function adopt(far,at){ const pics=new Map(db.rooms.map(r=>[r.id,r.photo])), old=body(), at0={page,M,sid:S?.id}; db=blank(); take(far); for(const r of db.rooms) r.photo=pics.get(r.id)||null; seen=body(); match(at,seen,false); stow(KEY(),db)||stow(KEY(),bare()); if(seen!==old) boot(at0); }
+// 두 기기에서 따로 고쳤을 때: 돈과 산 가구는 합치고, 방은 이 기기에서 안 고쳤으면 계정 것을 쓰고, 둘 다 고쳤으면 물어본다
+function settle(far,at){ const base=JSON.parse(link.base||'{}'), core=d=>JSON.stringify([d.rooms,d.own,d.prac]), p=db.purse, f=okPurse(far.purse)?far.purse:blank().purse, t=today();
+  const purse={...f,won:Math.min(1e7,Math.max(0,f.won+p.won-(base.purse?.won||0))),day:p.day===t?t:f.day,...(p.qday===t&&{qday:t,q:f.qday===t?Math.max(p.q,f.q):p.q}),got:[...new Set([...f.got,...p.got])]};
+  const theirs=()=>{ adopt({...far,purse},at); const b=JSON.stringify({...JSON.parse(seen),purse:f}); match(at,b,seen!==b); };
+  if(base.rooms&&core(JSON.parse(body()))===core(base)) return theirs();
+  const list=d=>d.rooms?.map(r=>`${r.name}(가구 ${r.items.length}개)`).join(', ')||'만든 방 없음'; asking=true;
+  sure('다른 기기에서도 방을 고쳤어요',`하나만 남길 수 있어요. 이 기기: ${list(db)}. 다른 기기: ${list(far)}.`,'이 기기 것 남기기',()=>{ asking=false; db.purse=purse; match(at,JSON.stringify(unmark(far)),true); seen=body(); stow(KEY(),db)||stow(KEY(),bare()); if(page==='start') start(); sync(); },'다른 기기 것 남기기',()=>{ asking=false; theirs(); sync(); }); }
+$('clear').onclose=()=>{ if(asking&&!$('clear').open&&me){ asking=false; stale=true; later(60000); } }; // 고르지 않고 닫으면 잠시 뒤 다시 묻는다
+function leave(clean){ still(); if(clean){ drop(KEY()); drop(LINK()); } me=link=null; seen=''; stale=false; drop(ME); load(); state='ok'; start(); }
+function lost(code){ const gone=code==='USER_NOT_FOUND'; leave(gone); gone?sure('계정이 지워졌어요','다른 기기에서 이 계정을 지웠어요.','확인',()=>{},''):sure('로그인이 풀렸어요','다시 로그인하면 이어서 할 수 있어요.','로그인',()=>acct('login'),'나중에'); }
+async function signIn(kind,nick,pw){ const who=await Cloud[kind](nick,pw), guest=db; who.nick=nick;
+  if(kind==='join'){ me=who; seen=body(); match('','',true); stow(BASE,blank()); }
+  else{ const r=await Cloud.read(who), far=r?JSON.parse(r.data):{}; if(far.v>VER) throw Object.assign(new Error('OLD'),{code:'OLD'}); if(r?.nick) who.nick=r.nick; me=who; const l=peek(LINK());
+    if(l){ link=l; load(); seen=body(); stale=true; } else { db=blank(); take(far); seen=body(); match(r?.at||'',seen,!r); } }
+  stow(ME,me); stow(KEY(),db)||stow(KEY(),bare()); $('acct').close(); state=link.dirty?'wait':'ok'; start(); if(kind==='login') bring(guest); sync(); }
+// 로그인하기 전에 이 기기에서 만든 방을 계정으로 옮긴다
+function bring(guest){ if(!guest.rooms.length) return; const left={}; for(const k in LIMIT) left[k]=LIMIT[k]-db.rooms.filter(r=>r.kind===k).length; const come=[], stay=[]; for(const r of guest.rooms) (left[r.kind]-->0?come:stay).push(r);
+  const names=l=>l.map(r=>r.name).join(', '), rest=stay.length?` ${josa(names(stay),'은','는')} 계정에 자리가 없어서 이 기기에 남아요. 로그아웃하면 다시 보여요.`:'';
+  if(!come.length) return sure('이 기기에 있던 방',rest.trim(),'확인',()=>{},'');
+  sure('이 기기에 있던 방도 옮길까요?',`${josa(names(come),'을','를')} 계정으로 옮겨요.${rest}`,'옮기기',()=>{ for(const r of come){ if(db.rooms.some(q=>q.id===r.id)) r.id=Date.now()+db.rooms.length; if(db.rooms.some(q=>q.name===r.name)) r.name=['드림룸 1','드림룸 2'].find(n=>!db.rooms.some(q=>q.name===n))||r.name; db.rooms.push(r); }
+    db.own.push(...clone(guest.own)); db.purse.got=[...new Set([...db.purse.got,...guest.purse.got])]; guest.rooms=stay; if(!stay.length) guest.own=[]; stow(BASE,guest); save(); start(); },'옮기지 않기'); }
+async function signOut(){ $('my').close(); $('goAcct').disabled=true; for(let k=0;k<3&&me&&link.dirty&&!asking;k++){ while(busy) await new Promise(f=>setTimeout(f,100)); await sync(); } $('goAcct').disabled=false; if(!me||asking) return;
+  link.dirty?sure('아직 계정에 저장하지 못했어요','지금 로그아웃하면 마지막에 고친 내용이 사라져요. 인터넷에 연결된 뒤에 다시 해 보세요.','그래도 로그아웃',()=>leave(true)):leave(true); }
+function acct(kind){ how=kind; const d=kind==='drop', j=kind==='join'; $('aHead').textContent=d?'계정을 지울까요?':j?'회원가입':'로그인'; $('aTabs').hidden=$('aNickBox').hidden=d; for(const b of $('aTabs').children) b.setAttribute('aria-pressed',b.dataset.a===kind);
+  $('aRule').textContent=j?' (여섯 글자 이상)':''; $('aNote').textContent=d?'계정에 저장한 방과 내 예산이 모두 사라지고 되돌릴 수 없어요. 지우려면 비밀번호를 적어 주세요.':j?'지금까지 만든 방은 계정으로 옮겨져요. 본명 대신 별명을 쓰고, 비밀번호는 잊으면 찾을 수 없으니 꼭 적어 두세요.':'다른 기기에서 만든 방을 이어서 꾸밀 수 있어요.';
+  if(d) $('aNick').value=me.nick; $('aPass').autocomplete=j?'new-password':'current-password'; $('aOk').textContent=d?'계정 지우기':j?'가입하기':'로그인'; $('aMsg').textContent=''; if(!$('acct').open){ $('aPass').value=''; $('aShow').checked=false; $('aPass').type='password'; $('acct').showModal(); } (d||$('aNick').value?$('aPass'):$('aNick')).focus(); }
+$('goAcct').onclick=()=>{ if(!me) return acct('login'); $('yHead').textContent=`${me.nick}님`; $('my').showModal(); }; on('aTabs',d=>acct(d.a)); $('aNo').onclick=()=>$('acct').close(); $('yNo').onclick=()=>$('my').close();
+$('aShow').onchange=()=>{ $('aPass').type=$('aShow').checked?'text':'password'; };
+$('yDrop').onclick=()=>{ $('my').close(); acct('drop'); }; $('yOut').onclick=()=>db.rooms.some(r=>r.photo)?($('my').close(),sure('로그아웃할까요?','방은 계정에 남아요. 평면도 사진은 이 기기에만 있어서 로그아웃하면 사라져요.','로그아웃',signOut)):signOut();
+$('aForm').onsubmit=async e=>{ e.preventDefault(); const n=$('aNick').value.trim(), pw=$('aPass').value, bad=!n?'닉네임을 적어 주세요.':!pw?'비밀번호를 적어 주세요.':how==='join'&&pw.length<6?OOPS.WEAK_PASSWORD:''; $('aMsg').textContent=bad; if(bad) return;
+  const all=[...$('aForm').querySelectorAll('button,input')]; all.forEach(b=>b.disabled=true); $('aMsg').textContent='잠시만 기다려 주세요.';
+  try{ if(how==='drop'){ asking=true; while(busy) await new Promise(f=>setTimeout(f,100)); await Cloud.drop({...await Cloud.login(me.nick,pw),at:''}); $('acct').close(); leave(true); } else await signIn(how,n,pw); $('aPass').value=$('aMsg').textContent=''; }
+  catch(x){ $('aMsg').textContent=how==='drop'&&OOPS[x.code]===WRONG?'비밀번호가 맞지 않아요.':OOPS[x.code]||'지금은 연결이 안 돼요. 잠시 뒤에 다시 해 주세요.'; }
+  finally{ if(how==='drop') asking=false; all.forEach(b=>b.disabled=false); } };
+$('acct').oncancel=e=>{ if($('aOk').disabled) e.preventDefault(); };
+if(CLOUD){ me=peek(ME); if(!me?.uid||!me.refresh||typeof me.nick!=='string') me=null; else { link=peek(LINK())||{at:'',sent:[],base:'',dirty:false}; stale=true; }
+  document.addEventListener('visibilitychange',()=>{ if(!me) return; if(document.hidden) sync(true); else { stale=true; sync(); } }); addEventListener('online',()=>sync()); addEventListener('storage',e=>{ if(e.key===ME) location.reload(); }); }
+load(); if(me) seen=body();
 let kindOf='any', lot=null;
 function roll(){ const pool=ROOMS.filter(r=>(kindOf==='any'||r.kind===kindOf)&&r.id!==lot?.room), r=pool[Math.random()*pool.length|0]; lot={room:r.id,flip:Math.random()<.5}; }
 function showLot(){ const r=tpl(lot.room); draw($('lotPic'),geo(lot),{},{mode:'art'}); $('lotName').textContent=r.name; $('lotNote').textContent=r.note; $('lotCash').textContent=`예산 ${r.budget}만 원`; for(const b of $('homes').children) b.setAttribute('aria-pressed',b.dataset.h===kindOf); }
@@ -288,7 +353,7 @@ function render(msg){ const e=judge(), it=S.items[sel], p=held(), v=db.view[M];
   $('rot').disabled=!it&&!(p&&(sel[0]==='f'||p.k==='bath')); $('resize').disabled=!it&&!(p&&sel[0]!=='p'); $('del').disabled=!it&&!(p&&!lastDoor(S.room,sel)); $('undo').disabled=!past.length; $('done').disabled=!S.items.length; $('flow').setAttribute('aria-pressed',showFlow); $('wire').setAttribute('aria-pressed',showWire);
   $('dye').hidden=v==='plan'; $('dye').innerHTML=it&&v==='art'?COLORS.map((c,k)=>`<button data-k="${k}" aria-pressed="${k===it.c}" aria-label="${COLOR_NAMES[k]}"><i style="background:${c}"></i></button>`).join(''):'';
   $('quiz').hidden=mine(); $('struct').hidden=!mine(); $('done').textContent=mine()?'배치표 보기':'방 완성하기';
-  $('note').textContent=mine()?'목록에 있는 가구는 흔한 크기예요. 놓은 뒤 테두리나 하얀 점을 끌거나 크기 바꾸기에 숫자를 적어서 실제 치수에 맞출 수 있어요. 문, 창문, 냉장고, 싱크대도 같은 방법으로 고쳐요. 이 방은 이 브라우저에만 저장돼요.':'가격은 게임용 예시예요. 가구 크기를 바꾸면 값도 같이 바뀌어요.';
+  $('note').textContent=mine()?'목록에 있는 가구는 흔한 크기예요. 놓은 뒤 테두리나 하얀 점을 끌거나 크기 바꾸기에 숫자를 적어서 실제 치수에 맞출 수 있어요. 문, 창문, 냉장고, 싱크대도 같은 방법으로 고쳐요. '+(me?'이 방은 계정에도 저장돼요.':'이 방은 이 브라우저에만 저장돼요.'):'가격은 게임용 예시예요. 가구 크기를 바꾸면 값도 같이 바뀌어요.';
   if(!mine()){ const n=3-S.asked.length; $('quiz').disabled=!n; $('quiz').textContent=n?`퀴즈로 5만 원 받기 (${n}번)`:'광고로 더 받기는 앱에서 열려요'; } save(); }
 const mark=()=>{ past.push(JSON.stringify([S.items,S.room])); if(past.length>50) past.shift(); }, put=(m,msg)=>{ mark(); S.items[sel]=m; render(msg); };
 function add(spec){ const r=R(), d=ITEMS[spec.t], name=spec.n||d.n; if(!mine()&&d.p>judge().left) return; const go=i=>{ mark(); S.items.push(i); sel=S.items.length-1; render(`${name} 도착! 끌어서 옮기고, 테두리나 하얀 점을 끌어서 크기를 맞춰 보세요.`); if($('plan').getBoundingClientRect().top<0) $('plan').scrollIntoView({block:'start'}); };
@@ -405,5 +470,5 @@ $('snNo').onclick=()=>$('snap').close(); $('snGo').onclick=async()=>{ if(matchMe
 
 const boot=d=>{ if(d?.db) take(d.db); if(BOOTH&&(ADMIN||!db.nick)) return booth(); start(); if(!d||!['mart','pick','hub','edit','play','result','sheet'].includes(d.page)) return; if(d.page==='mart') return mart(); if(d.page==='pick') return pick(); if(d.page==='hub') return hub(); M=d.M==='mine'?'mine':'prac'; S=mine()?db.rooms.find(r=>r.id===d.sid):db.prac; if(!S) return; if(d.page==='edit'&&mine()) edit(); else if(d.page==='play') play('이어서 꾸며 보세요.'); else finish(); };
 window.claude?.hot?.snapshot?.(()=>({db,M,page,sid:S?.id}));
-window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data);
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data); if(me) sync();
 }
