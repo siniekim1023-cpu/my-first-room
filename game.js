@@ -5,7 +5,9 @@ const setup=r=>clone({W:r.W,H:r.H,poly:r.poly,opens:r.opens,blocks:r.blocks,fixe
 const blank=()=>({prac:null,rooms:[],own:[],purse:{won:0,day:'',qday:'',q:0,seen:[],got:[]},needs:['sleep','study','cloth'],view:{prac:'art',mine:'art'}});
 const DAY=10000, RIGHT=10000, AD=10000, DAILY=3, GOODS=Object.entries(ITEMS).filter(([,d])=>d.won), WON=n=>n.toLocaleString('ko-KR')+'원', today=()=>{ const d=new Date(); return `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`; };
 let db=blank();
-let S=null, M='prac', sel=-1, tab='', showFlow=false, past=[], page='start';
+let S=null, M='prac', sel=-1, tab='', showFlow=false, page='start';
+// 되돌리기(past)와 다시 하기(ahead). 새로 고치면 다시 하기는 비운다. whose는 이 기록의 주인인 방
+let past=[], ahead=[], whose=null; const keep=v=>{ past.push(v); if(past.length>50) past.shift(); ahead=[]; }, wipe=who=>{ past=[]; ahead=[]; whose=who; }, turnTo=(from,to,now)=>{ if(!from.length) return null; to.push(now()); return from.pop(); };
 const geo=(m=>s=>{ const r=tpl(s.room); if(!s.flip) return r; if(!m.has(r)) m.set(r,mirror(r)); return m.get(r); })(new Map());
 const R=()=>M==='mine'?S.room:geo(S), mine=()=>M==='mine';
 
@@ -15,17 +17,17 @@ const ME='firstroom.me', KEY=()=>me?`firstroom.u.${me.uid}`:BASE, LINK=()=>`firs
 const peek=k=>{ try{ return JSON.parse(localStorage.getItem(k)); }catch{ return null; } }, stow=(k,v)=>{ try{ localStorage.setItem(k,JSON.stringify(v)); return true; }catch{ return false; } }, drop=k=>{ try{ localStorage.removeItem(k); }catch{} };
 const LIMIT={real:1,dream:2}; // 드림룸을 더 만드는 건 나중에 앱에서 유료로 연다
 const num=(v,a,b)=>Number.isFinite(v)&&v>=a&&v<=b, arr=(a,f)=>Array.isArray(a)&&a.every(f);
-const okItem=i=>i&&Object.hasOwn(ITEMS,i.t)&&num(i.x,0,1000)&&num(i.y,0,1000)&&num(i.w,5,1000)&&num(i.h,5,1000)&&[0,1,2,3].includes(i.r)&&!!COLORS[i.c]&&(i.z==null||num(i.z,1,400))&&(i.n==null||(typeof i.n==='string'&&i.n.length<=14));
+const okItem=i=>i&&Object.hasOwn(ITEMS,i.t)&&num(i.x,0,MOST)&&num(i.y,0,MOST)&&num(i.w,5,MOST)&&num(i.h,5,MOST)&&[0,1,2,3].includes(i.r)&&!!COLORS[i.c]&&(i.z==null||num(i.z,1,400))&&(i.n==null||(typeof i.n==='string'&&i.n.length<=14));
 const okNeeds=a=>arr(a,k=>Object.hasOwn(NEEDS,k))&&a.length>0;
-const okRoom=r=>r&&num(r.W,150,1000)&&num(r.H,150,1000)&&(r.poly==null||(arr(r.poly,p=>arr(p,v=>num(v,0,1000))&&p.length===2)&&num(r.poly.length,3,40)&&!badShape(r.poly)))&&(r.outs==null||arr(r.outs,p=>num(p?.x,0,1000)&&num(p.y,0,1000)))&&(r.pic==null||['x','y','w','h'].every(k=>num(r.pic[k],-1e5,1e5)))
-  &&arr(r.opens,o=>['door','win'].includes(o.k)&&num(o.side,0,outline(r).length-1)&&num(o.pos,0,1000)&&num(o.len,20,1000))&&arr(r.fixed,okItem)
-  &&arr(r.blocks,b=>['bath','wall'].includes(b.k)&&[b.x,b.y].every(v=>num(v,0,1000))&&[b.w,b.h].every(v=>num(v,5,1000))&&(b.k==='wall'||(num(b.side,0,3)&&num(b.pos,0,1000)&&num(b.len,20,300))));
+const okRoom=r=>r&&num(r.W,150,MOST)&&num(r.H,150,MOST)&&(r.poly==null||(arr(r.poly,p=>arr(p,v=>num(v,0,MOST))&&p.length===2)&&num(r.poly.length,3,40)&&!badShape(r.poly)))&&(r.outs==null||arr(r.outs,p=>num(p?.x,0,MOST)&&num(p.y,0,MOST)))&&(r.pic==null||['x','y','w','h'].every(k=>num(r.pic[k],-1e5,1e5)))
+  &&arr(r.opens,o=>['door','win'].includes(o.k)&&num(o.side,0,outline(r).length-1)&&num(o.pos,0,MOST)&&num(o.len,20,MOST))&&arr(r.fixed,okItem)
+  &&arr(r.blocks,b=>['bath','wall'].includes(b.k)&&[b.x,b.y].every(v=>num(v,0,MOST))&&[b.w,b.h].every(v=>num(v,5,MOST))&&(b.k==='wall'||(num(b.side,0,3)&&num(b.pos,0,MOST)&&num(b.len,20,300))));
 const okBase=s=>s&&arr(s.items,okItem)&&okNeeds(s.needs)&&!!FLOORS[s.floor]&&!!WALLS[s.wall];
 const okPrac=s=>okBase(s)&&!!tpl(s.room)&&num(s.bonus,0,15)&&arr(s.asked,Number.isInteger), okPhoto=p=>p==null||(typeof p.src==='string'&&p.src.length<9e5&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(p.src)&&(p.w==null||(num(p.x,0,1)&&num(p.y,0,1)&&num(p.w,.02,1)&&num(p.h,.02,1)))), okMine=s=>okBase(s)&&okRoom(s.room)&&Number.isInteger(s.id)&&s.kind in LIMIT&&typeof s.name==='string'&&s.name.length<=14&&okPhoto(s.photo);
 // 예전에 저장한 방을 지금 방식(방 모양, 콘센트, 사진 자리)으로 옮긴다
 function renew(s){ if(typeof s.pid!=='string'||!/^[a-z0-9]{1,40}$/.test(s.pid)) s.pid=null; if(!s.room.outs) s.room={...carve({...s.room,outs:[]}),outs:[]}; const p=s.photo, r=s.room; if(p?.w){ r.pic={x:-p.x/p.w*r.W,y:-p.y/p.h*r.H,w:r.W/p.w,h:r.H/p.h}; s.photo={src:p.src}; } return s; }
 const okPurse=p=>p&&num(p.won,0,1e7)&&[p.day,p.qday].every(t=>typeof t==='string'&&t.length<12)&&num(p.q,0,3)&&arr(p.seen,Number.isInteger)&&arr(p.got,t=>Object.hasOwn(ITEMS,t)&&!!ITEMS[t].won);
-function take(d){ if(!d) return; if(BOOTH&&typeof d.nick==='string'&&d.nick.length<=8) { db.nick=d.nick; db.id=d.id; } if(okPrac(d.prac)) db.prac=d.prac; const old=d.mine&&{...d.mine,id:1,kind:'real',name:'진짜 내 방'}; for(const r of [...(Array.isArray(d.rooms)?d.rooms:[]),...(old?[old]:[])]) if(okMine(r)&&db.rooms.filter(q=>q.kind===r.kind).length<LIMIT[r.kind]) db.rooms.push(renew(r)); if(okPurse(d.purse)) db.purse=d.purse; if(arr(d.own,okItem)) db.own=d.own; if(okNeeds(d.needs)) db.needs=d.needs;
+function take(d){ if(!d) return; if(BOOTH&&typeof d.nick==='string'&&d.nick.length<=8) { db.nick=d.nick; db.id=d.id; } if(okPrac(d.prac)) db.prac=d.prac; const old=d.mine&&{...d.mine,id:1,kind:'real',name:'진짜 내 방'}; for(const r of [...(Array.isArray(d.rooms)?d.rooms:[]),...(old?[old]:[])]) if(okMine(r)&&db.rooms.filter(q=>q.kind===r.kind).length<LIMIT[r.kind]) db.rooms.push(renew(r)); if(okPurse(d.purse)) db.purse=d.purse; if(arr(d.own,okItem)) db.own=d.own; if(okNeeds(d.needs)) db.needs=d.needs; if(num(d.last,0,1e15)) db.last=d.last;
   for(const m of ['prac','mine']) if(['art','plan'].includes(d.view?.[m])) db.view[m]=d.view[m]; }
 function load(){ db=blank(); const d=peek(KEY()); try{ if(d) take(d);
   else if(!BOOTH&&!me) { const o=peek(OLD); if(o) take({prac:o.cur&&{...o.cur,wall:0,needs:['sleep','study','cloth','eat'],items:o.cur.items.map(i=>({t:i.t,x:i.x*30,y:i.y*30,r:i.r,c:i.c,w:ITEMS[i.t].w,h:ITEMS[i.t].h}))}}); } }catch{} }
@@ -36,7 +38,16 @@ function save(){ if(S&&M==='prac') db.prac=S; else if(S){ const k=db.rooms.findI
   if(!stow(KEY(),db)) stow(KEY(),bare()); // 자리가 모자라면 사진만 빼고 저장
   if(me){ const b=body(); if(b!==seen){ seen=b; link.dirty=true; stow(LINK(),link); tell('wait'); later(); } } }
 
-function show(v){ page=v; for(const n of ['booth','start','mart','pick','hub','fit','edit','play','result','sheet']) $(n).hidden=n!==v; scrollTo(0,0); }
+/* 화면 바꾸기. 아래 메뉴는 큰 화면 네 곳과 거기 딸린 화면에서만 보인다 */
+const PAGES=['booth','start','hub','mart','my','purse','pay','acct','pick','fit','edit','play','result','sheet'], TAB={start:'start',pick:'start',hub:'hub',mart:'mart',my:'my',purse:'my',pay:'my'};
+function show(v){ page=v; document.body.dataset.page=v; for(const n of PAGES) $(n).hidden=n!==v; $('bar').hidden=!TAB[v]; for(const b of $('bar').children) b.dataset.go===TAB[v]?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'); scrollTo(0,0); deepen(); }
+// ← 가 가는 곳. 휴대폰의 뒤로 가기(버튼, 옆으로 밀기)도 같은 곳으로 간다. came은 나의 예산을 연 화면
+let came='my', deep=false; const TO={edit:'eBack',fit:'fNo',play:'home',result:'rBack',sheet:'sBack',acct:'aNo'};
+function back(){ if(TO[page]) return $(TO[page]).click(); if(page==='mart'&&S) return $('martBack').click(); if(page==='pay') return my(); if(page==='purse') return ({start,mart,pay}[came]||my)(); start(); }
+function deepen(){ if(deep||page==='start'||page==='booth') return; deep=true; try{ history.pushState({deep},''); }catch{} }
+addEventListener('popstate',()=>{ if(!deep) return; deep=false; const d=document.querySelector('dialog[open]'); d?d.close():back(); deepen(); });
+document.querySelectorAll('[data-back]').forEach(b=>b.onclick=back);
+const refresh=()=>({start,hub,mart,my,purse})[page]?.();
 const chips=(el,list)=>{ el.innerHTML=Object.entries(NEEDS).map(([k,[n]])=>`<button type="button" data-n="${k}" aria-pressed="${list.includes(k)}">${n}</button>`).join(''); };
 const flip=(list,k)=>list.includes(k)?(list.length>1?list.filter(v=>v!==k):list):Object.keys(NEEDS).filter(v=>v===k||list.includes(v));
 const josa=(n,a,b)=>{ const l=n.slice(-1), c=l.charCodeAt(0)-0xAC00, end=/\d/.test(l)?'013678'.includes(l):c>=0&&c<11172?c%28>0:null; return n+(end==null?`${a}(${b})`:end?a:b); };
@@ -45,11 +56,13 @@ const on=(id,f)=>{ $(id).onclick=e=>{ const b=e.target.closest('button'); if(b) 
 /* 처음 화면과 방 고르기 */
 const I=(t,x,y,r,c)=>({t,x,y,r,c,w:ITEMS[t].w,h:ITEMS[t].h});
 const HERO=[I('rug',130,150,0,1),I('bed',0,0,0,2),I('desk',150,0,0,0),I('chair',180,60,2,1),I('plant',120,0,0,3),I('night',0,215,0,9),I('ward',300,120,1,0),I('draw',0,280,3,4),I('rtable',165,170,0,4)];
-function start(){ S=null;
-  draw($('heroA'),ROOMS[1],{items:HERO},{mode:'art',pad:18}); draw($('heroB'),ROOMS[1],{items:HERO},{mode:'plan',pad:18});
-  $('mineNote').textContent=db.rooms.length?`만든 방: ${db.rooms.map(r=>r.name).join(', ')}`:'평면도 사진과 실제 치수로 진짜 내 방과 드림룸을 만들어요.';
-  $('goMart').hidden=BOOTH; $('martNote').textContent=db.purse.day===today()?`내 예산 ${WON(db.purse.won)}. 퀴즈를 풀어서 더 모으고 예쁜 가구를 사요.`:`내 예산 ${WON(db.purse.won)}. 오늘 출석 체크를 하면 ${WON(DAY)}을 받아요.`;
-  $('resume').hidden=!db.prac?.items.length; tell(state); show('start'); }
+const NOOK=[I('rug',232,205,0,1),I('bed',0,180,1,3),I('desk',180,0,0,0),I('chair',212,60,2,4),I('plant',440,0,0,3),I('rtable',267,225,0,0)];
+function start(msg){ S=null; const r=!BOOTH&&(db.rooms.find(r=>r.id===db.last)||db.rooms[0]); $('hero').hidden=!!r; $('heroMine').hidden=!r;
+  if(r){ draw($('heroC'),r.room,r,{mode:'art'}); $('heroName').textContent=r.name; } else { draw($('heroA'),ROOMS[1],{items:HERO},{mode:'art',pad:18}); draw($('heroB'),ROOMS[1],{items:HERO},{mode:'plan',pad:18}); }
+  const ell=ROOMS.find(r=>r.poly)||ROOMS[0]; draw($('doorMine'),ROOMS[1],{items:HERO},{mode:'plan',bare:1,pad:18}); draw($('doorPrac'),ell,{floor:2,items:NOOK},{mode:'art'});
+  $('mineNote').textContent=db.rooms.length?`꾸미던 방 ${db.rooms.length}개를 이어서 꾸며요.`:'평면도 사진으로 진짜 내 방을 만들어요.';
+  $('goWon').hidden=BOOTH; $('goWon').textContent=`내 예산 ${WON(db.purse.won)}`; $('goDay').hidden=BOOTH||db.purse.day===today(); $('goDay').querySelector('b').textContent='+'+WON(DAY);
+  $('resume').hidden=!db.prac?.items.length; $('news').textContent=typeof msg==='string'?msg:''; tell(state); $('news').hidden=!$('news').textContent; show('start'); }
 /* 부스 전용(주소 끝에 #booth): 닉네임으로 시작하고, 끝나면 다음 사람에게 넘긴다. 완성한 방은 이 컴퓨터의 '오늘의 방'에 걸린다 (#booth-admin 에서 내리기) */
 const okShow=g=>g&&typeof g.nick==='string'&&g.nick.length<=8&&arr(g.type,t=>typeof t==='string'&&t.length<90)&&g.type.length===2&&!!tpl(g.room)&&arr(g.items,okItem)&&!!FLOORS[g.floor]&&!!WALLS[g.wall];
 const shown=()=>{ try{ const l=JSON.parse(localStorage.getItem(WALL)); return Array.isArray(l)?l.filter(okShow):[]; }catch{ return []; } }, hang=l=>{ try{ localStorage.setItem(WALL,JSON.stringify(l.slice(0,40))); }catch{} };
@@ -59,19 +72,19 @@ function booth(){ S=null; const l=shown(); $('bPic').toggleAttribute('hidden',!!
 on('gallery',d=>{ const l=shown(); if(d.down) return sure('이 방을 내릴까요?',`${l[d.down].nick}님의 방이 전시에서 사라져요.`,'내리기',()=>{ l.splice(+d.down,1); hang(l); booth(); });
   const g=l[d.g]; draw($('lPic'),geo(g),g,{mode:'art'}); $('lName').textContent=`${g.nick}님의 ${g.type[0]} 방`; $('lType').textContent=`${tpl(g.room).name}. ${g.type[1]}`; $('look').showModal(); });
 $('lNo').onclick=()=>$('look').close(); $('allDown').onclick=()=>sure('모든 방을 내릴까요?','이 컴퓨터에 전시된 방이 모두 사라져요.','모두 내리기',()=>{ hang([]); booth(); });
-$('bForm').onsubmit=e=>{ e.preventDefault(); const n=$('nick').value.trim(); if(!n){ $('nick').value=''; return; } db=blank(); db.nick=n; db.id=Date.now(); M='prac'; tab=''; past=[]; save(); start(); };
+$('bForm').onsubmit=e=>{ e.preventDefault(); const n=$('nick').value.trim(); if(!n){ $('nick').value=''; return; } db=blank(); db.nick=n; db.id=Date.now(); M='prac'; tab=''; save(); start(); };
 let yes=null, nay=null; const sure=(head,text,ok,f,no='취소',f2)=>{ $('cHead').textContent=head; $('cText').textContent=text; $('cYes').textContent=ok; $('cNo').textContent=no; $('cNo').hidden=!no; yes=f; nay=f2; if(!$('clear').open) $('clear').showModal(); };
 $('cNo').onclick=()=>{ $('clear').close(); nay?.(); }; $('cYes').onclick=()=>{ $('clear').close(); yes(); };
-document.querySelectorAll('.next').forEach(b=>{ b.hidden=!BOOTH; b.onclick=()=>sure('다음 사람에게 넘길까요?',`${db.nick}님이 꾸미던 내용은 지워지고 닉네임 화면으로 돌아가요. 배치 연습에서 완성한 방은 오늘의 방에 남아요.`,'넘기기',()=>{ S=null; db=blank(); try{ localStorage.removeItem(BASE); }catch{} booth(); }); });
+document.querySelectorAll('.next').forEach(b=>{ b.hidden=!BOOTH; b.onclick=()=>sure('다음 사람에게 넘길까요?',`${db.nick}님이 꾸미던 내용은 지워지고 닉네임 화면으로 돌아가요. 방 연습에서 완성한 방은 오늘의 방에 남아요.`,'넘기기',()=>{ S=null; db=blank(); try{ localStorage.removeItem(BASE); }catch{} booth(); }); });
 /* 계정: 이메일과 비밀번호. 방은 늘 이 기기에 먼저 저장하고, 잠시 뒤 계정에도 저장한다 */
 const CLOUD=!BOOTH&&!!FIRE.key, GONE=['TOKEN_EXPIRED','USER_NOT_FOUND','USER_DISABLED','INVALID_REFRESH_TOKEN'], WRONG='이메일이나 비밀번호가 맞지 않아요.', MANY='오늘은 메일을 더 보낼 수 없어요. 내일 다시 해 주세요.', MAIL='이메일 주소를 다시 확인해 주세요.';
 const OOPS={EMAIL_EXISTS:'이미 가입한 이메일이에요. 로그인하거나 비밀번호를 찾아 보세요.',INVALID_EMAIL:MAIL,RESET_PASSWORD_EXCEED_LIMIT:MANY,QUOTA_EXCEEDED:MANY,INVALID_LOGIN_CREDENTIALS:WRONG,INVALID_PASSWORD:WRONG,EMAIL_NOT_FOUND:WRONG,USER_NOT_FOUND:WRONG,WEAK_PASSWORD:'비밀번호는 여섯 글자 이상으로 적어 주세요.',TOO_MANY_ATTEMPTS_TRY_LATER:'너무 여러 번 시도했어요. 조금 뒤에 다시 해 주세요.',OFFLINE:'인터넷 연결을 확인하고 다시 해 주세요.',OLD:'새 버전이 나왔어요. 새로고침한 뒤 다시 로그인해 주세요.'};
 const STATE={ok:'계정에 저장됐어요',wait:'계정에 저장하는 중이에요',off:'지금은 이 기기에만 저장돼 있어요. 연결되면 계정에도 저장해요',old:'새 버전이 나왔어요. 새로고침해 주세요'};
 let state='ok', timer=0, busy=false, asking=false, stale=false, how='login'; // stale: 다른 기기에서 고쳤는지 먼저 봐야 한다
-function tell(s){ state=s; $('goAcct').hidden=!CLOUD; $('goAcct').textContent=me?`${me.nick}님, ${STATE[s]}`:'로그인하고 다른 기기에서도 이어 하기'; $('yState').textContent=STATE[s]+'.'; $('fKeep').textContent=me?'사진은 내 계정에 저장돼서 다른 기기에서도 보여요. 다른 이용자는 볼 수 없어요.':'사진은 이 브라우저에만 저장되고 다른 곳으로 보내지 않아요.'; }
+function tell(s){ state=s; $('yState').textContent=STATE[s]+'.'; if(s==='old'){ $('news').textContent=STATE.old+'.'; $('news').hidden=false; } $('fKeep').textContent=me?'사진은 내 계정에 저장돼서 다른 기기에서도 보여요. 다른 이용자는 볼 수 없어요.':'사진은 이 브라우저에만 저장되고 다른 곳으로 보내지 않아요.'; }
 const pids=s=>new Set((JSON.parse(s||'{}').rooms||[]).map(r=>r.pid).filter(Boolean)); // 이 내용에 쓰인 사진들
 const later=(ms=8000)=>{ if(!timer) timer=setTimeout(()=>{ timer=0; sync(); },ms); }, still=()=>{ clearTimeout(timer); timer=0; };
-const calm=()=>!document.querySelector('dialog[open],.held')&&page!=='fit'; // 묻거나 끄는 중에는 화면을 바꾸지 않는다
+const calm=()=>!document.querySelector('dialog[open],.held')&&page!=='fit'&&page!=='acct'; // 묻거나 끄는 중에는 화면을 바꾸지 않는다
 const unmark=({v,stamp,...d})=>d, match=(at,base,dirty)=>{ link={at,sent:[],base,dirty}; stow(LINK(),link); tell(dirty?'wait':'ok'); }; // 계정과 맞춘 때를 적어 둔다
 async function sync(last){ still(); if(!me||busy||asking||state==='old'||!(stale||link.dirty)) return; const who=me; let wait=0; busy=true;
   try{ if(stale){ if(!calm()){ wait=3000; return; } const r=await Cloud.read(who); if(me!==who) return; if(!calm()){ wait=3000; return; }
@@ -98,39 +111,39 @@ function settle(far,at){ const base=JSON.parse(link.base||'{}'), core=d=>JSON.st
   const theirs=()=>{ adopt({...far,purse},at); const b=JSON.stringify({...JSON.parse(seen),purse:f}); match(at,b,seen!==b); };
   if(base.rooms&&core(JSON.parse(body()))===core(base)) return theirs();
   const list=d=>d.rooms?.map(r=>`${r.name}(가구 ${r.items.length}개)`).join(', ')||'만든 방 없음'; asking=true;
-  sure('다른 기기에서도 방을 고쳤어요',`하나만 남길 수 있어요. 이 기기: ${list(db)}. 다른 기기: ${list(far)}.`,'이 기기 것 남기기',()=>{ asking=false; db.purse=purse; match(at,JSON.stringify(unmark(far)),true); seen=body(); stow(KEY(),db)||stow(KEY(),bare()); if(page==='start') start(); sync(); },'다른 기기 것 남기기',()=>{ asking=false; theirs(); sync(); }); }
+  sure('다른 기기에서도 방을 고쳤어요',`하나만 남길 수 있어요. 이 기기: ${list(db)}. 다른 기기: ${list(far)}.`,'이 기기 것 남기기',()=>{ asking=false; db.purse=purse; match(at,JSON.stringify(unmark(far)),true); seen=body(); stow(KEY(),db)||stow(KEY(),bare()); refresh(); sync(); },'다른 기기 것 남기기',()=>{ asking=false; theirs(); sync(); }); }
 $('clear').onclose=()=>{ if(asking&&!$('clear').open&&me){ asking=false; stale=true; later(60000); } }; // 고르지 않고 닫으면 잠시 뒤 다시 묻는다
-function leave(clean){ still(); if(clean){ drop(KEY()); drop(LINK()); } me=link=null; seen=''; stale=false; drop(ME); load(); state='ok'; start(); }
+function leave(clean){ still(); if(clean){ drop(KEY()); drop(LINK()); } me=link=null; seen=''; stale=false; drop(ME); load(); state='ok'; start(); } // 이 기기에 로그인하지 않고 만든 방은 그대로 남아 있다
 function lost(code){ const gone=code==='USER_NOT_FOUND'; leave(gone); gone?sure('계정이 지워졌어요','다른 기기에서 이 계정을 지웠어요.','확인',()=>{},''):sure('로그인이 풀렸어요','다시 로그인하면 이어서 할 수 있어요.','로그인',()=>acct('login'),'나중에'); }
 async function signIn(kind,email,pw,nick){ const who=await Cloud[kind](email,pw), guest=db; who.email=email; who.nick=nick||email.split('@')[0].slice(0,12);
   if(kind==='join'){ me=who; seen=body(); match('','',true); stow(BASE,blank()); }
   else{ const r=await Cloud.read(who), far=r?JSON.parse(r.data):{}; if(far.v>VER) throw Object.assign(new Error('OLD'),{code:'OLD'}); if(r?.nick) who.nick=r.nick; me=who; const l=peek(LINK());
     if(l){ link=l; load(); seen=body(); stale=true; } else { db=blank(); take(far); seen=body(); match(r?.at||'',seen,!r); } }
-  stow(ME,me); stow(KEY(),db)||stow(KEY(),bare()); $('acct').close(); state=link.dirty?'wait':'ok'; start(); if(kind==='login') bring(guest); sync(); pull(); }
+  stow(ME,me); stow(KEY(),db)||stow(KEY(),bare()); state=link.dirty?'wait':'ok'; my(); if(kind==='login') bring(guest); sync(); pull(); }
 // 로그인하기 전에 이 기기에서 만든 방을 계정으로 옮긴다
 function bring(guest){ if(!guest.rooms.length) return; const left={}; for(const k in LIMIT) left[k]=LIMIT[k]-db.rooms.filter(r=>r.kind===k).length; const come=[], stay=[]; for(const r of guest.rooms) (left[r.kind]-->0?come:stay).push(r);
   const names=l=>l.map(r=>r.name).join(', '), rest=stay.length?` ${josa(names(stay),'은','는')} 계정에 자리가 없어서 이 기기에 남아요. 로그아웃하면 다시 보여요.`:'';
   if(!come.length) return sure('이 기기에 있던 방',rest.trim(),'확인',()=>{},'');
   sure('이 기기에 있던 방도 옮길까요?',`${josa(names(come),'을','를')} 계정으로 옮겨요.${rest}`,'옮기기',()=>{ for(const r of come){ if(db.rooms.some(q=>q.id===r.id)) r.id=Date.now()+db.rooms.length; if(db.rooms.some(q=>q.name===r.name)) r.name=['드림룸 1','드림룸 2'].find(n=>!db.rooms.some(q=>q.name===n))||r.name; db.rooms.push(r); }
-    db.own.push(...clone(guest.own)); db.purse.got=[...new Set([...db.purse.got,...guest.purse.got])]; guest.rooms=stay; if(!stay.length) guest.own=[]; stow(BASE,guest); save(); start(); },'옮기지 않기'); }
-async function signOut(){ $('my').close(); $('goAcct').disabled=true; for(let k=0;k<3&&me&&link.dirty&&!asking;k++){ while(busy) await new Promise(f=>setTimeout(f,100)); await sync(); } $('goAcct').disabled=false; if(!me||asking) return;
-  link.dirty?sure('아직 계정에 저장하지 못했어요','지금 로그아웃하면 마지막에 고친 내용이 사라져요. 인터넷에 연결된 뒤에 다시 해 보세요.','그래도 로그아웃',()=>leave(true)):leave(true); }
-const FORM={login:['로그인','다른 기기에서 만든 방을 이어서 꾸밀 수 있어요.','로그인'],join:['회원가입','지금까지 만든 방과 사진은 계정으로 옮겨져요. 이메일은 로그인하고 비밀번호를 찾을 때만 써요.','가입하기'],
+    db.own.push(...clone(guest.own)); db.purse.got=[...new Set([...db.purse.got,...guest.purse.got])]; guest.rooms=stay; if(!stay.length) guest.own=[]; stow(BASE,guest); save(); refresh(); },'옮기지 않기'); }
+async function signOut(){ $('yOut').disabled=true; for(let k=0;k<3&&me&&link.dirty&&!asking;k++){ while(busy) await new Promise(f=>setTimeout(f,100)); await sync(); } $('yOut').disabled=false; if(!me||asking) return; const out=()=>{ leave(true); my('로그아웃했어요.'); };
+  link.dirty?sure('아직 계정에 저장하지 못했어요','지금 로그아웃하면 마지막에 고친 내용이 사라져요. 인터넷에 연결된 뒤에 다시 해 보세요.','그래도 로그아웃',out):out(); }
+const FORM={login:['로그인','다른 기기에서 만든 방을 이어서 꾸밀 수 있어요.','로그인'],pass:['비밀번호 변경','지금 비밀번호를 확인하고 새 비밀번호로 바꿔요. 다른 기기에서는 새 비밀번호로 다시 로그인하면 돼요.','비밀번호 바꾸기'],join:['회원가입','지금까지 만든 방과 사진은 계정으로 옮겨져요. 이메일은 로그인하고 비밀번호를 찾을 때만 써요.','가입하기'],
   find:['비밀번호 찾기','가입한 이메일을 적으면 비밀번호를 바꾸는 링크를 보내 드려요.','메일 받기'],drop:['계정을 지울까요?','계정에 저장한 방과 사진, 내 예산이 모두 사라지고 되돌릴 수 없어요. 지우려면 비밀번호를 적어 주세요.','계정 지우기']};
 const aSay=(t,ok)=>{ $('aMsg').textContent=t; $('aMsg').classList.toggle('ok',!!ok); };
-function acct(kind){ how=kind; const [head,note,ok]=FORM[kind], d=kind==='drop', j=kind==='join', f=kind==='find'; $('aHead').textContent=head; $('aNote').textContent=note; $('aOk').textContent=ok; aSay('');
-  $('aTabs').hidden=$('aMailBox').hidden=d; $('aPassBox').hidden=$('aTick').hidden=f; $('aNickBox').hidden=$('aInfo').hidden=!j; $('aFind').hidden=kind!=='login'; for(const b of $('aTabs').children) b.setAttribute('aria-pressed',b.dataset.a===kind);
-  $('aRule').textContent=j?' (여섯 글자 이상)':''; $('aPass').autocomplete=j?'new-password':'current-password'; if(!$('acct').open){ $('aPass').value=''; $('aShow').checked=$('aAge').checked=false; $('aPass').type='password'; $('acct').showModal(); } (d||(!f&&$('aMail').value)?$('aPass'):$('aMail')).focus(); }
-$('goAcct').onclick=()=>{ if(!me) return acct('login'); $('yHead').textContent=`${me.nick}님`; $('yMail').textContent=me.email; $('my').showModal(); }; on('aTabs',d=>acct(d.a)); $('aNo').onclick=()=>$('acct').close(); $('yNo').onclick=()=>$('my').close();
-$('aShow').onchange=()=>{ $('aPass').type=$('aShow').checked?'text':'password'; };
-$('yDrop').onclick=()=>{ $('my').close(); acct('drop'); }; $('yOut').onclick=signOut; $('aFind').onclick=()=>acct('find');
-$('aForm').onsubmit=async e=>{ e.preventDefault(); const kind=how, m=$('aMail').value.trim(), pw=$('aPass').value, n=$('aNick').value.trim(), bad=kind!=='drop'&&!/^\S+@\S+\.\S+$/.test(m)?MAIL:kind!=='find'&&!pw?'비밀번호를 적어 주세요.':kind==='join'&&pw.length<6?OOPS.WEAK_PASSWORD:kind==='join'&&!n?'닉네임을 적어 주세요.':kind==='join'&&!$('aAge').checked?'개인정보 안내를 읽고 동의에 체크해 주세요.':''; aSay(bad); if(bad) return;
+function acct(kind){ how=kind; const [head,note,ok]=FORM[kind], d=kind==='drop', c=kind==='pass', j=kind==='join', f=kind==='find', l=kind==='login'; $('aHead').textContent=head; $('aNote').textContent=note; $('aOk').textContent=ok; aSay('');
+  $('aTabs').hidden=!l&&!j; $('aMailBox').hidden=d||c; $('aPassBox').hidden=$('aTick').hidden=f; $('aNewBox').hidden=!c; $('aNickBox').hidden=$('aInfo').hidden=!j; $('aFind').hidden=j||f; for(const b of $('aTabs').children) b.setAttribute('aria-pressed',b.dataset.a===kind);
+  $('aPassName').textContent=c?'지금 비밀번호':'비밀번호'; $('aRule').textContent=j?' (여섯 글자 이상)':''; $('aPass').autocomplete=j?'new-password':'current-password'; if(me) $('aMail').value=me.email;
+  if(page!=='acct'){ $('aPass').value=$('aNew').value=''; $('aShow').checked=$('aAge').checked=false; $('aPass').type=$('aNew').type='password'; show('acct'); } if(MOUSE.matches) (d||c||(!f&&$('aMail').value)?$('aPass'):$('aMail')).focus(); }
+function my(msg){ S=null; $('yHead').textContent=me?`${me.nick}님`:'로그인하고 이어서 꾸며요'; $('yMail').textContent=me?me.email:'다른 휴대폰이나 컴퓨터에서도 내 방이 그대로 보여요.'; $('yIn').hidden=!!me; $('yState').hidden=$('yMore').hidden=!me; $('yCard').hidden=!CLOUD; $('yWon').textContent=WON(db.purse.won); $('yNote').textContent=typeof msg==='string'?msg:''; tell(state); show('my'); }
+$('goAcct').onclick=()=>acct('login'); $('goJoin').onclick=()=>acct('join'); $('yPass').onclick=()=>acct('pass'); $('yDrop').onclick=()=>acct('drop'); $('yOut').onclick=signOut; on('aTabs',d=>acct(d.a)); $('aFind').onclick=()=>acct('find'); $('aNo').onclick=()=>{ if($('aOk').disabled) return; how==='find'&&!me?acct('login'):my(); };
+$('aShow').onchange=()=>{ $('aPass').type=$('aNew').type=$('aShow').checked?'text':'password'; };
+$('aForm').onsubmit=async e=>{ e.preventDefault(); const kind=how, m=$('aMail').value.trim(), pw=$('aPass').value, n=$('aNick').value.trim(), fresh=$('aNew').value, bad=!['drop','pass'].includes(kind)&&!/^\S+@\S+\.\S+$/.test(m)?MAIL:kind!=='find'&&!pw?(kind==='pass'?'지금 비밀번호를 적어 주세요.':'비밀번호를 적어 주세요.'):kind==='pass'&&fresh.length<6?'새 비밀번호는 여섯 글자 이상으로 적어 주세요.':kind==='join'&&pw.length<6?OOPS.WEAK_PASSWORD:kind==='join'&&!n?'닉네임을 적어 주세요.':kind==='join'&&!$('aAge').checked?'개인정보 안내를 읽고 동의에 체크해 주세요.':''; aSay(bad); if(bad) return;
   const all=[...$('aForm').querySelectorAll('button,input')]; all.forEach(b=>b.disabled=true); aSay('잠시만 기다려 주세요.',true);
   try{ if(kind==='find'){ await Cloud.find(m); aSay('메일을 보냈어요. 메일에 있는 링크에서 비밀번호를 바꾼 뒤 로그인해 주세요. 안 보이면 스팸함도 확인해 주세요.',true); }
-    else{ if(kind==='drop'){ asking=true; while(busy) await new Promise(f=>setTimeout(f,100)); await Cloud.drop({...await Cloud.login(me.email,pw),at:''}); $('acct').close(); leave(true); } else await signIn(kind,m,pw,kind==='join'?n:''); $('aPass').value=''; aSay(''); } }
-  catch(x){ aSay(kind==='drop'&&OOPS[x.code]===WRONG?'비밀번호가 맞지 않아요.':OOPS[x.code]||'지금은 연결이 안 돼요. 잠시 뒤에 다시 해 주세요.'); }
+    else{ if(kind==='drop'){ asking=true; while(busy) await new Promise(f=>setTimeout(f,100)); await Cloud.drop({...await Cloud.login(me.email,pw),at:''}); leave(true); my('계정을 지웠어요.'); } else if(kind==='pass'){ while(busy) await new Promise(f=>setTimeout(f,100)); me.refresh=await Cloud.change(me,pw,fresh); stow(ME,me); my('비밀번호를 바꿨어요.'); } else await signIn(kind,m,pw,kind==='join'?n:''); $('aPass').value=$('aNew').value=''; aSay(''); } }
+  catch(x){ aSay(['drop','pass'].includes(kind)&&OOPS[x.code]===WRONG?(kind==='pass'?'지금 비밀번호가 맞지 않아요.':'비밀번호가 맞지 않아요.'):OOPS[x.code]||'지금은 연결이 안 돼요. 잠시 뒤에 다시 해 주세요.'); }
   finally{ if(kind==='drop') asking=false; all.forEach(b=>b.disabled=false); } };
-$('acct').oncancel=e=>{ if($('aOk').disabled) e.preventDefault(); };
 if(CLOUD){ me=peek(ME); if(!me?.uid||!me.refresh||typeof me.nick!=='string'||typeof me.email!=='string') me=null; else { link=peek(LINK())||{at:'',sent:[],base:'',dirty:false}; stale=true; }
   document.addEventListener('visibilitychange',()=>{ if(!me) return; if(document.hidden) sync(true); else { stale=true; sync(); } }); addEventListener('online',()=>sync()); addEventListener('storage',e=>{ if(e.key===ME) location.reload(); }); }
 load(); if(me) seen=body();
@@ -147,7 +160,7 @@ on('presets',d=>{ db.needs=[...PRESETS[d.p][1]]; save(); pick(); }); on('pNeeds'
 on('rooms',d=>practice(d.r));
 
 /* 나의 방: 진짜 내 방 하나와 드림룸 둘 */
-const enter=s=>{ M='mine'; S=s; };
+const enter=s=>{ M='mine'; S=s; db.last=s.id; };
 function hub(){ S=null; for(const [id,kind,add] of [['slotReal','real','진짜 내 방 만들기'],['slotDream','dream','드림룸 만들기']]){ const l=db.rooms.filter(r=>r.kind===kind);
     $(id).innerHTML=l.map(r=>`<div class="slot"><button class="open" data-open="${r.id}"><svg id="sl-${r.id}" aria-hidden="true"></svg><b>${esc(r.name)}</b><span>${r.room.W}×${r.room.H}cm, ${pc(r.room)}</span><span>가구 ${r.items.length}개</span></button><button class="toss" data-toss="${r.id}" aria-label="${esc(r.name)} 지우기">지우기</button></div>`).join('')+(l.length<LIMIT[kind]?`<button class="new" data-new="${kind}">${add}</button>`:'');
     l.forEach(r=>draw($('sl-'+r.id),r.room,r,{mode:'art'})); }
@@ -185,14 +198,14 @@ function badRoom(r){ const solid=[...r.blocks,...r.fixed].map(rect), shape=badSh
   if(solid.some(a=>a.w<5||a.h<5||!inside(r,a))) return '방 밖으로 나가는 구조가 있어요.';
   if(solid.some((a,k)=>solid.some((b,n)=>n>k&&cross(a,b)))) return '다른 구조와 겹쳐요.';
   if(r.opens.some(o=>r.blocks.some(b=>hitQ(quad(r,o,5),rect(b)))||(o.k==='door'&&r.fixed.some(f=>hitQ(quad(r,o,5),rect(f)))))) return '문이나 창문 앞을 막아요.'; return ''; }
-let ghost=null, next=null, shaping=false, turn=0, shapeKey='';
-function edit(msg,shape){ sel=null; past=[]; shaping=!!shape; shapeKey=''; if(page!=='edit') show('edit'); drawEdit(msg||'고칠 부분을 누르거나 끌어서 옮겨 보세요.'); }
+let ghost=null, next=null, shaping=false, turn=0, shapeKey='', seePhoto=false; const snapE=()=>({r:JSON.stringify(S.room),p:S.photo,i:S.pid});
+function edit(msg,shape){ sel=null; wipe(null); shaping=!!shape; shapeKey=''; seePhoto=false; if(page!=='edit') show('edit'); drawEdit(msg||'고칠 부분을 누르거나 끌어서 옮겨 보세요.'); }
 // 고른 구조의 오른쪽 아래 점을 끌면 크기가 바뀐다
 const grip=(r,k)=>{ const p=part(r,k); if(!p||k[0]==='p') return null; if(k[0]!=='o'){ const a=rect(p); return [a.x+a.w,a.y+a.h]; } return at(r,p,p.pos+p.len); };
-function sketch(){ const r=ghost||S.room; draw($('blue'),r,{photo:S.photo},{mode:'plan',edit:1,shape:shaping,sel,grip:grip(r,sel)}); }
+function sketch(){ const r=ghost||S.room; draw($('blue'),r,{photo:seePhoto?S.photo:null},{mode:'plan',edit:1,shape:shaping,sel,grip:grip(r,sel)}); }
 function drawEdit(msg){ const r=S.room, p=part(r,sel), t=sel?.[0]; sketch(); if(msg) $('eSay').textContent=msg;
-  $('edit').classList.toggle('shaping',shaping); $('shapeGo').textContent=shaping?'모양 다 맞췄어요':'벽을 끌어서 모양 고치기'; for(const b of $('shapes').children) b.setAttribute('aria-pressed',b.dataset.s===(r.poly?shapeKey:'box'));
-  $('eArea').textContent=pc(r); $('eTitle').value=S.name; $('ePhoto').firstElementChild.textContent=S.photo?'다른 사진으로 바꾸기':'평면도 사진 넣기'; $('eNoPhoto').hidden=!S.photo&&!S.pid; $('eW').value=r.W; $('eH').value=r.H; $('eBase').value=''; $('eUndo').disabled=!past.length; chips($('eNeeds'),S.needs); $('eSel').hidden=!p&&!(shaping&&sel);
+  $('edit').classList.toggle('shaping',shaping); $('edit').classList.toggle('traced',!!(S.photo||S.pid)); $('ePeek').hidden=!S.photo||!r.pic; $('ePeek').setAttribute('aria-pressed',seePhoto); $('shapeGo').textContent=shaping?'모양 다 맞췄어요':'벽을 끌어서 모양 고치기'; for(const b of $('shapes').children) b.setAttribute('aria-pressed',b.dataset.s===(r.poly?shapeKey:'box'));
+  $('eArea').textContent=pc(r); $('eTitle').value=S.name; $('ePhoto').firstElementChild.textContent=S.photo?'다른 사진으로 바꾸기':'평면도 사진 넣기'; $('eNoPhoto').hidden=!S.photo&&!S.pid; $('eW').value=r.W; $('eH').value=r.H; $('eBase').value=''; $('eUndo').disabled=!past.length; $('eRedo').disabled=!ahead.length; chips($('eNeeds'),S.needs); const was=$('eSel').dataset.k; $('eSel').hidden=!p&&!(shaping&&sel); $('eSel').dataset.k=sel||''; if(sel&&sel!==was) $('eSel').parentElement.scrollTop=0;
   if($('eSel').hidden) return save();
   const set=(l,i,name,v)=>{ $(l).hidden=name==null; if(name!=null){ $(l).firstElementChild.textContent=name+' (cm)'; $(i).value=Math.round(v); } }; for(const l of ['lw','lh','lx','ly']) set(l); $('eRot').hidden=$('eDel').hidden=false; $('eDel').disabled=false; $('eDel').textContent='빼기';
   if(t==='w'){ $('eName').textContent='고른 벽'; set('lw','ew','벽 길이',edgesOf(outline(r))[+sel.slice(1)].len); $('eRot').textContent='이 벽 꺾기'; $('eDel').hidden=true; }
@@ -202,7 +215,7 @@ function drawEdit(msg){ const r=S.room, p=part(r,sel), t=sel?.[0]; sketch(); if(
     else { if(t!=='p'){ set('lw','ew','가로',p.w); set('lh','eh',t==='f'?'깊이':'세로',p.h); } set('lx','ex','왼쪽 벽에서',p.x); set('ly','ey','위쪽 벽에서',p.y); }
     $('eRot').hidden=t==='o'||t==='p'||p.k==='wall'; $('eRot').textContent=t==='f'?'돌리기':'욕실 문 방향 바꾸기'; $('eDel').disabled=lastDoor(r,sel); }
   save(); }
-function commit(n,ok){ const bad=badRoom(n); if(bad){ drawEdit(bad); return false; } past.push(JSON.stringify(S.room)); if(past.length>50) past.shift(); S.room=n; drawEdit(ok||'바꿨어요.'); return true; }
+function commit(n,ok){ const bad=badRoom(n); if(bad){ drawEdit(bad); return false; } keep(snapE()); S.room=n; drawEdit(ok||'바꿨어요.'); return true; }
 function change(fn,ok){ const n=clone(S.room); fn(n); if(!badRoom(n)) n.outs=pin(n,n.outs); return commit(n,ok); }
 // 방 모양을 바꾸면 안에 있던 구조를 새 벽에 다시 앉힌다
 function reshape(pts,push,ok){ const l=tidy(pts), bad=badShape(l), n=outline(S.room).length; if(bad){ drawEdit(bad); return false; } const {room,lost}=refit(S.room,l,push); if(l.length!==n) sel=null; return commit(room,ok(room)+(lost.length?` 자리가 없어서 뺐어요: ${lost.join(', ')}`:'')); }
@@ -211,29 +224,30 @@ $('shapes').innerHTML=Object.entries(SHAPES).map(([k,[n]])=>`<button data-s="${k
 on('shapes',({s})=>{ turn=s===shapeKey?turn+1:0; const r=S.room; sel=null; shaping=s!=='box'; if(reshape(shapeOf(s,turn,r.W,r.H),null,()=>s==='box'?'네모난 방으로 바꿨어요.':'벽의 길이표를 끌어서 내 방과 똑같이 맞춰 주세요. 같은 모양을 한 번 더 누르면 방향이 돌아가요.')) shapeKey=s; drawEdit(); });
 $('shapeGo').onclick=()=>{ shaping=!shaping; sel=null; drawEdit(shaping?'벽을 끌면 밀리고, 모서리를 끌면 비스듬해져요. 벽을 누르면 길이를 적거나 꺾을 수 있어요.':'벽 모양은 이제 안 움직여요. 문, 창문, 콘센트를 끌어서 자리를 맞춰 주세요.'); };
 const val=id=>Math.round(Number($(id).value));
-for(const [id,k,p,q,s] of [['eW','W','x','w',0],['eH','H','y','h',1]]) $(id).onchange=()=>change(r=>{ const was=r[k], v=val(id), pts=r.poly?.map(c=>c.map((n,i)=>i===s&&n>was-1?v:n)); if(!num(v,150,1000)){ r[k]=v; delete r.poly; return; }
+for(const [id,k,p,q,s] of [['eW','W','x','w',0],['eH','H','y','h',1]]) $(id).onchange=()=>change(r=>{ const was=r[k], v=val(id), pts=r.poly?.map(c=>c.map((n,i)=>i===s&&n>was-1?v:n)); if(!num(v,150,MOST)){ r[k]=v; delete r.poly; return; }
   for(const a of [...r.blocks,...r.fixed]){ const len=rect(a)[q]; a[p]=a[p]+len===was?v-len:Math.max(0,Math.min(v-len,a[p])); } for(const o of r.outs) if(o[p]===was) o[p]=v; if(r.pic){ r.pic[p]*=v/was; r.pic[q]*=v/was; }
   if(pts){ Object.assign(r,badShape(pts)?{poly:pts}:refit({...r,blocks:r.blocks,fixed:r.fixed},pts).room); return; } r[k]=v; for(const o of r.opens) if(o.side%2===s) o.pos=Math.max(0,Math.min(v-o.len,o.pos)); },'방 크기를 바꿨어요.');
-$('ew').onchange=()=>{ const v=val('ew'), k=sel; if(k[0]==='w'){ if(num(v,20,1000)) reshape(wallLength(outline(S.room),+k.slice(1),v),null,nowSize); else drawEdit('벽 길이는 20cm에서 1000cm 사이로 넣어 주세요.'); return; }
+$('ew').onchange=()=>{ const v=val('ew'), k=sel; if(k[0]==='w'){ if(num(v,20,MOST)) reshape(wallLength(outline(S.room),+k.slice(1),v),null,nowSize); else drawEdit(`벽 길이는 20cm에서 ${MOST}cm 사이로 넣어 주세요.`); return; }
   change(r=>{ const p=part(r,sel); if(sel[0]==='o') p.len=v; else { p.w=v; if(p.k==='bath'&&!(p.side%2)) p.pos=Math.max(0,Math.min(p.pos,v-p.len)); } }); };
 $('eh').onchange=()=>change(r=>{ const p=part(r,sel); p.h=val('eh'); if(p.k==='bath'&&p.side%2) p.pos=Math.max(0,Math.min(p.pos,p.h-p.len)); });
 $('ex').onchange=()=>change(r=>{ const p=part(r,sel); p[sel[0]==='o'?'pos':'x']=val('ex'); }); $('ey').onchange=()=>change(r=>{ part(r,sel).y=val('ey'); });
 $('eBase').innerHTML='<option value="">고르세요</option>'+ROOMS.map(r=>`<option value="${r.id}">${r.name}</option>`).join('');
-$('eBase').onchange=()=>{ const r=tpl($('eBase').value), {pic,W,H}=S.room; if(r){ past.push(JSON.stringify(S.room)); S.room=setup(r); if(pic) S.room.pic={x:pic.x*r.W/W,y:pic.y*r.H/H,w:pic.w*r.W/W,h:pic.h*r.H/H}; sel=null; shapeKey=''; drawEdit(`${r.name} 구조를 가져왔어요. 치수를 내 방에 맞게 고쳐 주세요.`); } };
+$('eBase').onchange=()=>{ const r=tpl($('eBase').value), {pic,W,H}=S.room; if(r){ keep(snapE()); S.room=setup(r); if(pic) S.room.pic={x:pic.x*r.W/W,y:pic.y*r.H/H,w:pic.w*r.W/W,h:pic.h*r.H/H}; sel=null; shapeKey=''; drawEdit(`${r.name} 구조를 가져왔어요. 치수를 내 방에 맞게 고쳐 주세요.`); } };
 const PARTS={door:'문',win:'창문',out:'콘센트',bath:'욕실',wall:'벽·기둥',sink:'싱크대',fridge:'냉장고',wash:'세탁기',closet:'붙박이장'};
 $('eAdd').innerHTML=Object.entries(PARTS).map(([k,n])=>`<button data-k="${k}">+ ${n}</button>`).join('');
-on('eAdd',({k})=>{ const r=S.room, W=walls(r), tryIt=(key,o)=>{ const n=clone(r); n[key].push(o); if(badRoom(n)) return false; sel=key[0]+(n[key].length-1); return change(m=>m[key].push(o),`${PARTS[k]} 추가 완료. 끌어서 자리를 맞춰 주세요.`); };
+on('eAdd',({k})=>{ const r=S.room, W=walls(r), solid=[...r.blocks,...r.fixed].map(rect), tryIt=(key,o)=>{ const n=clone(r); n[key].push(o); if(badRoom(n)) return false; sel=key[0]+(n[key].length-1); return change(m=>m[key].push(o),`${PARTS[k]} 추가 완료. 끌어서 자리를 맞춰 주세요.`); };
   if(k==='out'){ // 이미 있는 콘센트에서 가장 먼 벽에 놓는다
     let best=null; for(const w of W) for(let t=20;t<w.len;t+=20){ const [x,y]=along(w,t), s=stick(r,{x,y}); if(!s) continue; const d=Math.min(400,...r.outs.map(o=>Math.hypot(o.x-s.x,o.y-s.y))); if(!best||d>best.d) best={d,x:s.x,y:s.y}; }
     if(best&&r.outs.length<20){ sel='p'+r.outs.length; return change(m=>m.outs.push({x:best.x,y:best.y}),'콘센트 추가 완료. 실제 자리로 끌어다 놓으면 벽에 붙어요.'); } }
   else if(k==='door'||k==='win'){ for(const len of k==='door'?[90,80,70,60]:[120,80,40]) for(const side of r.poly?W.map((_,n)=>n):[2,3,1,0]) for(let pos=0;pos+len<=W[side].len;pos+=10) if(tryIt('opens',{k,side,pos,len})) return; }
-  else for(const g of k==='bath'?[150,120,90]:k==='wall'?[40,20,10]:[0]) for(let y=0;y<r.H;y+=10) for(let x=0;x<r.W;x+=10) for(const q of k in ITEMS?[0,3,1,2]:[0]) if(k in ITEMS?tryIt('fixed',fx(k,x,y,q)):tryIt('blocks',k==='bath'?{k,x,y,w:g,h:g,side:x>r.W/2?1:3,pos:10,len:70}:{k,x,y,w:g,h:g})) return;
+  else for(const g of k==='bath'?[150,120,90]:k==='wall'?[40,20,10]:[0]) for(let y=0;y<r.H;y+=10) for(let x=0;x<r.W;x+=10) for(const q of k in ITEMS?[0,3,1,2]:[0]) if((a=>inside(r,a)&&!solid.some(b=>cross(a,b)))(k in ITEMS?rect(fx(k,x,y,q)):{x,y,w:g,h:g})&&(k in ITEMS?tryIt('fixed',fx(k,x,y,q)):tryIt('blocks',k==='bath'?{k,x,y,w:g,h:g,side:x>r.W/2?1:3,pos:10,len:70}:{k,x,y,w:g,h:g}))) return;
   drawEdit(`${PARTS[k]} 넣을 자리가 없어요. 다른 구조를 옮겨 보세요.`); });
 on('eNeeds',({n})=>{ S.needs=flip(S.needs,n); drawEdit(); $('eNeeds').querySelector(`[data-n=${n}]`).focus(); });
 $('eRot').onclick=()=>{ const k=+sel.slice(1), pts=outline(S.room); if(sel[0]==='w'){ const l=bend(pts,k); return l?reshape(l,null,()=>'벽을 꺾었어요. 길이표를 끌어서 깊이를 맞춰 주세요.'):drawEdit('이 벽은 짧아서 꺾을 수 없어요.'); } if(sel[0]==='v') return reshape(chop(pts,k),null,()=>'모서리를 깎았어요. 하얀 점을 끌어서 기울기를 맞춰 주세요.');
   change(r=>{ const p=part(r,sel); if(sel[0]==='f'){ p.r=(p.r+1)%4; const [w,h]=size(p); p.x=Math.min(p.x,r.W-w); p.y=Math.min(p.y,r.H-h); } else { p.side=(p.side+1)%4; p.pos=Math.max(0,Math.round(((p.side%2?p.h:p.w)-p.len)/2)); } }); };
 const cutPart=()=>{ if($('eDel').disabled||$('eDel').hidden) return; const k=sel; if(k?.[0]==='v') return reshape(outline(S.room).filter((_,n)=>n!==+k.slice(1)),null,()=>'모서리를 없앴어요.'); if(!part(S.room,k)) return; sel=null; change(r=>bag(r,k[0]).splice(+k.slice(1),1),'뺐어요.'); }; $('eDel').onclick=cutPart;
-$('eUndo').onclick=()=>{ if(past.length){ S.room=JSON.parse(past.pop()); sel=null; drawEdit('한 단계 되돌렸어요.'); } };
+const rewind=(from,to,msg)=>{ const v=turnTo(from,to,snapE); if(!v) return; S.room=JSON.parse(v.r); S.photo=v.p; S.pid=v.i; sel=null; drawEdit(msg); }; $('eUndo').onclick=()=>rewind(past,ahead,'한 단계 되돌렸어요.'); $('eRedo').onclick=()=>rewind(ahead,past,'되돌린 것을 다시 했어요.');
+$('ePeek').onclick=()=>{ seePhoto=!seePhoto; drawEdit(seePhoto?'사진을 비춰서 벽과 문 자리를 맞춰 보세요.':'사진을 가렸어요.'); };
 function dragShape(k,x,y){ const pts=outline(S.room), i=+k.slice(1), five=v=>Math.round(v/5)*5; let l, push=null;
   if(k[0]==='v'){ const n=pts.length, by=[pts[(i+n-1)%n],pts[(i+1)%n]], one=(v,c)=>by.map(p=>p[c]).filter(q=>Math.abs(q-v)<=9).sort((a,b)=>Math.abs(a-v)-Math.abs(b-v))[0]??five(v); l=pts.map((p,q)=>q===i?[one(x,0),one(y,1)]:p); }
   else { const w=edgesOf(pts)[i], m=along(w,w.len/2), c=Math.abs(w.n[0])>.5?0:1; let d=(x-m[0])*w.n[0]+(y-m[1])*w.n[1]; d=Math.abs(w.u[0]*w.u[1])<.001?(five(m[c]+d*w.n[c])-m[c])*w.n[c]:five(d); l=moveWall(pts,i,d); push={k:i,d:[w.n[0]*d,w.n[1]*d]}; }
@@ -253,10 +267,10 @@ $('blue').onkeydown=e=>{ const m={ArrowLeft:[-5,0],ArrowRight:[5,0],ArrowUp:[0,-
   if(e.key==='Enter'){ const all=[...(shaping?[...names(outline(r),'w'),...names(outline(r),'v')]:[]),...partKeys(r)]; sel=all[(all.indexOf(sel)+1)%all.length]; drawEdit(); }
   else if(m&&wallKey(sel)){ e.preventDefault(); const pts=outline(r), i=+sel.slice(1), w=edgesOf(pts)[i], p=sel[0]==='v'?pts[i]:along(w,w.len/2); next=null; if(sel[0]==='v') return reshape(pts.map((q,n)=>n===i?[q[0]+m[0],q[1]+m[1]]:q),null,nowSize); dragShape(sel,p[0]+m[0],p[1]+m[1]); ghost=null; if(next) reshape(next.l,next.push,nowSize); next=null; }
   else if(m&&part(r,sel)){ e.preventDefault(); change(n=>nudge(n,sel,m)); } else if(e.key==='Delete') cutPart(); };
-$('eTitle').onchange=()=>{ S.name=$('eTitle').value.trim()||(S.kind==='real'?'진짜 내 방':'드림룸'); drawEdit('이름을 바꿨어요.'); }; $('eBack').onclick=hub;
+$('eTitle').onchange=()=>{ S.name=$('eTitle').value.trim()||(S.kind==='real'?'진짜 내 방':'드림룸'); drawEdit('이름을 바꿨어요.'); }; $('eBack').onclick=()=>hub();
 
-/* 평면도 사진: 방 안쪽 벽에 네 모서리를 맞추고 실제 가로를 넣으면 크기와 비율이 정해진다. 그 뒤 사진 위에서 구조를 따라 놓는다 */
-let fit=null;
+/* 평면도 사진: 벽과 방을 찾아 우리 그림으로 다시 그려 보여 준다. 집 전체나 방 하나를 골라 만들고, 못 찾으면 사진에 네 모서리를 직접 맞춘다 */
+let fit=null; // whole 찾은 집 전체, pick 고른 방(-1은 전체), plan 지금 고른 것, hand 직접 맞추는 중, see 사진과 비교하는 중, s 사진 1칸이 몇 cm인지(가로, 세로)
 // 주변보다 진하고 두껍고 긴 선을 벽으로 보고 처음 위치를 짐작한다. 치수선처럼 얇은 선은 뺀다. 못 찾으면 가장자리에서 조금 안쪽
 function guess(cv){ const {width:w,height:h}=cv, d=cv.getContext('2d').getImageData(0,0,w,h).data, V=new Float32Array(w*h), I=new Float64Array((w+1)*(h+1)), q=Math.max(12,Math.max(w,h)/10|0);
   for(let y=0,k=0;y<h;y++) for(let x=0,sum=0;x<w;x++,k++){ V[k]=d[k*4]*.3+d[k*4+1]*.59+d[k*4+2]*.11; sum+=V[k]; I[(y+1)*(w+1)+x+1]=I[y*(w+1)+x+1]+sum; }
@@ -272,59 +286,80 @@ function guess(cv){ const {width:w,height:h}=cv, d=cv.getContext('2d').getImageD
     return find(l.map((v,k)=>k<n*.03||k>n*.97?0:v))||find(l); };
   for(const map of [()=>thick(ink),()=>thick(fill(ink)),()=>ink]){ const m=map(), X=edge(long(m,w,h,(a,b)=>b*w+a)), Y=edge(long(m,h,w,(a,b)=>a*w+b)); if(X&&Y) return {x:X[0],y:Y[0],w:X[1]-X[0],h:Y[1]-Y[0]}; }
   return {x:w*.08,y:h*.08,w:w*.84,h:h*.84}; }
-// 사진에서 읽은 점을 지금 빨간 네모에 맞춰 옮긴 것
-const onFit=([x,y])=>{ const {c,plan:{frame:f}}=fit; return [c.x+(x-f.x)/f.w*c.w,c.y+(y-f.y)/f.h*c.h]; };
-const fitArea=()=>fit.plan?twice(fit.plan.poly.map(onFit))/2:fit.c.w*fit.c.h;
-// 가로, 세로, 평수 가운데 하나를 넣으면 나머지를 사진 비율로 채운다. 1000이 넘는 길이는 mm로 본다
-function fitSize(from){ const {c}=fit, put=(id,v)=>{ if(id!==from) $(id).value=v; }, v=Number($(from).value); if(!(v>0)){ if(from!=='fH') for(const id of ['fW','fH','fP']) put(id,''); return; }
-  if(from==='fH'&&fit.free){ put('fP',(fitArea()*(cm('fW')/c.w)*(cm('fH')/c.h)/33058).toFixed(1)); return; } const k=from==='fP'?Math.sqrt(v*33058/fitArea()):cm(from)/(from==='fW'?c.w:c.h); put('fW',Math.round(c.w*k)); put('fH',Math.round(c.h*k)); put('fP',(fitArea()*k*k/33058).toFixed(1)); }
-const cm=id=>{ const v=Number($(id).value); return Math.round(v>1000?v/10:v); };
-function drawFit(){ const {iw,ih,c,plan}=fit, m=Math.max(iw,ih), r=m/60, pts={tl:[c.x,c.y],tr:[c.x+c.w,c.y],bl:[c.x,c.y+c.h],br:[c.x+c.w,c.y+c.h]}, d=l=>'M'+l.map(p=>p.map(v=>+v.toFixed(1)).join(' ')).join('L'); let s=`<path d="M0 0H${iw}V${ih}H0z${d([pts.tl,pts.bl,pts.br,pts.tr])}z" fill="#14204d" opacity=".5"/>`;
-  if(plan){ const P=plan.poly.map(onFit), tag=(x,y,t,col)=>box(x-r*(t.length*.62+.5),y-r*.9,r*(t.length*1.24+1),r*1.8,col,r*.5)+`<text x="${x}" y="${y+r*.42}" font-size="${r*1.2}" text-anchor="middle" fill="#fff" font-weight="700">${t}</text>`; s+=`<path d="${d(P)}z" fill="none" stroke="${RED}" stroke-width="${r*.45}" stroke-linejoin="round"/>`;
-    const b=fit.bath; if(b){ const [x,y]=onFit([b.x,b.y]),[X,Y]=onFit([b.x+b.w,b.y+b.h]); s+=box(x,y,X-x,Y-y,'#2447b8',0,'opacity=".22"')+tag((x+X)/2,(y+Y)/2,'욕실','#2447b8'); }
-    for(const o of plan.opens){ const a=P[o.side], q=P[(o.side+1)%P.length], A=plan.poly[o.side], B=plan.poly[(o.side+1)%P.length], z=Math.hypot(B[0]-A[0],B[1]-A[1]), on=t=>[a[0]+(q[0]-a[0])*t/z,a[1]+(q[1]-a[1])*t/z], win=o.is==='win', col=win?'#1a73d9':'#1d7f4e'; s+=`<path d="${d([on(o.pos),on(o.pos+o.len)])}" stroke="${col}" stroke-width="${r*.9}" fill="none"/>`+tag(...on(o.pos+o.len/2),win?'창문':'문',col); } }
-  else s+=`<rect x="${c.x}" y="${c.y}" width="${c.w}" height="${c.h}" fill="none" stroke="${RED}" stroke-width="${r*.4}"/>`;
-  $('fPic').setAttribute('viewBox',`${-r*3} ${-r*3} ${iw+r*6} ${ih+r*6}`); putLayer($('fPic'),`<rect width="${iw}" height="${ih}" fill="#fff"/><image href="${photoURL(fit.src)}" width="${iw}" height="${ih}"/>${s}`+(fit.busy?'':Object.entries(pts).map(([k,[x,y]])=>`<g class="it" data-k="${k}"><circle cx="${x}" cy="${y}" r="${r*3}" fill="transparent"/><circle cx="${x}" cy="${y}" r="${r*1.2}" fill="#fff" stroke="${RED}" stroke-width="${r*.5}"/></g>`).join(''))); }
+const fitBox=()=>fit.plan?fit.plan.frame:fit.c, fitArea=()=>fit.plan?twice(fit.plan.poly)/2:fit.c.w*fit.c.h;
+const cm=id=>{ const v=Number($(id).value); return Math.round(v>MOST?v/10:v); }; // MOST보다 크면 mm로 적은 것이다
+// 가로, 세로, 평수 가운데 하나를 넣으면 나머지를 사진 비율로 채운다. 가로를 넣고 세로도 넣으면 따로 늘어난다
+function fitSize(from){ const b=fitBox(), v=Number($(from).value); if(!(v>0)){ if(from!=='fH'){ fit.s=null; fitFill(from); } return; }
+  if(from==='fP'){ const k=Math.sqrt(v*33058/fitArea()); fit.free=false; fit.s=[k,k]; } else { const k=cm(from)/(from==='fW'?b.w:b.h); if(from==='fH'&&$('fW').value) fit.free=true; fit.s=fit.free&&fit.s?(from==='fW'?[k,fit.s[1]]:[fit.s[0],k]):[k,k]; } fitFill(from); }
+function fitFill(from){ const b=fitBox(), s=fit.s, put=(id,v)=>{ if(id!==from) $(id).value=v; }; put('fW',s?Math.round(b.w*s[0]):''); put('fH',s?Math.round(b.h*s[1]):''); put('fP',s?(fitArea()*s[0]*s[1]/33058).toFixed(1):''); }
+const TINT=['#ffe08a','#bcd2ff','#ffc7b5','#bfe8cf','#dfccfb','#ffd0e4','#c3ebf2','#ead9b0'], tint=k=>fit.names[k]==='욕실'?'#e4ebff':TINT[k%TINT.length], many=()=>!!fit.whole&&fit.names.filter(t=>t!=='욕실').length>1;
+// 욕실로 본 칸은 '욕실', 나머지는 넓은 순서로 번호를 붙인다
+function roomNames(p,bath){ const big=p.rooms.map((r,k)=>[k,twice(r.poly)]).filter(([k])=>k!==bath?.room).sort((a,b)=>b[1]-a[1]).map(v=>v[0]); return p.rooms.map((_,k)=>k===bath?.room?'욕실':big.length>1?`방 ${big.indexOf(k)+1}`:'방'); }
+// 찾은 구조를 실제로 만들어질 모습 그대로 그린다. 크기를 모르면 숫자 없이 어림잡아 그린다
+function drawFound(){ const p=fit.whole, b=p.frame, k=fit.s; let W=k?Math.round(b.w*k[0]):0, H=k?Math.round(b.h*k[1]):0; const sure=num(W,150,MOST)&&num(H,150,MOST); if(!sure){ const z=900/Math.max(b.w,b.h); W=Math.round(b.w*z); H=Math.round(b.h*z); }
+  const {room,nodoor}=planRoom({plan:p,bath:fit.bath},W,H); if(nodoor) room.opens=room.opens.filter(o=>o.k!=='door'); fit.made=room;
+  const zones=p.rooms.map((r,n)=>{ const pts=r.poly.map(([x,y])=>[(x-b.x)/b.w*W,(y-b.y)/b.h*H]); return {pts,fill:tint(n),name:fit.names[n],size:sure?`${(twice(pts)/2/33058).toFixed(1)}평`:'',on:fit.pick===n,off:fit.pick>=0&&fit.pick!==n}; }); draw($('fPic'),room,{},{mode:'plan',bare:!sure,zones:many()?zones:null}); }
+// 사진 위에 찾은 벽을 겹쳐 보여 준다. 직접 맞출 때는 네 모서리를 끌 수 있다
+function drawFit(){ if(fit.whole&&!fit.hand&&!fit.see) return drawFound(); const {iw,ih,c}=fit, p=fit.hand?null:fit.plan, m=Math.max(iw,ih), r=m/60, pts={tl:[c.x,c.y],tr:[c.x+c.w,c.y],bl:[c.x,c.y+c.h],br:[c.x+c.w,c.y+c.h]}, d=l=>'M'+l.map(q=>q.map(v=>+v.toFixed(1)).join(' ')).join('L')+'z'; let s='';
+  if(p){ const tag=(x,y,t,col)=>box(x-r*(t.length*.62+.5),y-r*.9,r*(t.length*1.24+1),r*1.8,col,r*.5)+`<text x="${x}" y="${y+r*.42}" font-size="${r*1.2}" text-anchor="middle" fill="#fff" font-weight="700">${t}</text>`; if(fit.pick<0) s+=fit.whole.rooms.map((q,k)=>`<path d="${d(q.poly)}" fill="${tint(k)}" fill-opacity=".45" stroke="#2447b8" stroke-width="${r*.3}"/>`).join('');
+    s+=`<path d="${d(p.poly)}" fill="none" stroke="${RED}" stroke-width="${r*.45}" stroke-linejoin="round"/>`; for(const o of p.opens){ const a=p.poly[o.side], q=p.poly[(o.side+1)%p.poly.length], z=Math.hypot(q[0]-a[0],q[1]-a[1]), on=t=>[a[0]+(q[0]-a[0])*t/z,a[1]+(q[1]-a[1])*t/z], win=o.is==='win', col=win?'#1a73d9':'#1d7f4e'; s+=`<path d="M${on(o.pos).join(' ')}L${on(o.pos+o.len).join(' ')}" stroke="${col}" stroke-width="${r*.9}" fill="none"/>`+tag(...on(o.pos+o.len/2),win?'창문':'문',col); } }
+  else if(!fit.busy) s=`<path d="M0 0H${iw}V${ih}H0z${d([pts.tl,pts.bl,pts.br,pts.tr])}" fill="#14204d" opacity=".5"/><rect x="${c.x}" y="${c.y}" width="${c.w}" height="${c.h}" fill="none" stroke="${RED}" stroke-width="${r*.4}"/>`+Object.entries(pts).map(([k,[x,y]])=>`<g class="it" data-k="${k}"><circle cx="${x}" cy="${y}" r="${r*3}" fill="transparent"/><circle cx="${x}" cy="${y}" r="${r*1.2}" fill="#fff" stroke="${RED}" stroke-width="${r*.5}"/></g>`).join('');
+  $('fPic').setAttribute('viewBox',`${-r*3} ${-r*3} ${iw+r*6} ${ih+r*6}`); putLayer($('fPic'),`<rect width="${iw}" height="${ih}" fill="#fff"/><image href="${photoURL(fit.src)}" width="${iw}" height="${ih}" ${fit.busy?'opacity=".45"':''}/>${s}`); }
+// 부채꼴이 있으면 그것이 문이다. 없으면 문 폭에 가장 가까운 빈틈 하나만 문으로 본다
+function nameOpens(p,s){ const arc=p.opens.some(o=>o.k==='door'), wide=s?90/s:Math.min(p.frame.w,p.frame.h)*.25, gap=arc?null:p.opens.filter(o=>o.k!=='win'&&o.len>wide*.6&&o.len<wide*1.6).sort((a,b)=>Math.abs(a.len-wide)-Math.abs(b.len-wide))[0]; for(const o of p.opens) o.is=o===gap?'door':o.k==='gap'&&!arc?'':o.k==='door'?'door':'win'; p.opens=p.opens.filter(o=>o.is); }
 $('eFile').onchange=async()=>{ const f=$('eFile').files[0]; $('eFile').value=''; if(!f) return; const u=URL.createObjectURL(f), im=new Image(); im.src=u; try{ await im.decode(); }catch{ return drawEdit('이 사진은 열 수 없어요. JPG나 PNG 사진으로 다시 넣어 주세요.'); }
-  const z=Math.min(1,1000/Math.max(im.naturalWidth,im.naturalHeight)), w=Math.round(im.naturalWidth*z), h=Math.round(im.naturalHeight*z), cv=document.createElement('canvas'), x=cv.getContext('2d',{willReadFrequently:true}), put=deg=>{ cv.width=w; cv.height=h; x.fillStyle='#fff'; x.fillRect(0,0,w,h); x.translate(w/2,h/2); x.rotate(-deg*Math.PI/180); x.drawImage(im,-w/2,-h/2,w,h); x.setTransform(1,0,0,1,0,0); }; put(0); const tilt=tiltOf(x.getImageData(0,0,w,h)); if(tilt) put(tilt); URL.revokeObjectURL(u);
-  let src=''; for(const q of [.7,.5,.3]){ src=cv.toDataURL('image/jpeg',q); if(src.length<6e5) break; } const now=fit={src,iw:w,ih:h,c:{x:0,y:0,w,h},free:false,busy:true,plan:null}; for(const id of ['fW','fH','fP']) $(id).value=''; $('fGo').disabled=true; $('fBox').hidden=true; $('fSize').textContent=''; $('fSay').textContent='사진에서 벽과 숫자를 찾고 있어요. 잠깐만 기다려 주세요.'; show('fit'); drawFit();
-  await new Promise(f=>setTimeout(f,60)); if(fit!==now) return; let p=null; try{ p=readPlan(x.getImageData(0,0,w,h)); }catch(e){ console.warn(e); } fit.busy=false; $('fGo').disabled=false;
-  if(p?.poly){ fit.plan=p; fit.c={...p.frame}; const arc=p.opens.some(o=>o.k==='door'), s=p.scale||0; const wide=s?90/s:Math.min(p.frame.w,p.frame.h)*.25, gap=arc?null:p.opens.filter(o=>o.k!=='win'&&o.len>wide*.6&&o.len<wide*1.6).sort((a,b)=>Math.abs(a.len-wide)-Math.abs(b.len-wide))[0]; for(const o of p.opens) o.is=o===gap?'door':o.k==='gap'&&!arc?'':o.k==='door'?'door':'win'; p.opens=p.opens.filter(o=>o.is); // 부채꼴이 없으면 문 폭에 가장 가까운 빈틈 하나만 문으로 본다
-    fit.bath=bathOf(p); }
-  else fit.c=guess(cv); fitText(); if(p?.scale){ $('fW').value=Math.round(fit.c.w*p.scale); fitSize('fW'); $('fSize').textContent=`사진에 적힌 숫자(${p.nums.slice(0,4).join(', ')})로 방 안쪽 크기를 계산했어요. 실제와 다르면 고쳐 주세요.`; }
-  else $('fSize').textContent='이 사진에서는 실제 크기를 알 수 없었어요. 가로 길이를 적어 주세요. 모르면 평수만 적어도 돼요.'; drawFit(); };
-function fitText(){ const p=fit.plan; $('fBox').hidden=!p; $('fGo').textContent=p?'사진대로 방 만들기':'이 크기로 방 만들기'; if(!p){ $('fSay').textContent='하얀 점 네 개를 끌어서 빨간 네모를 방 안쪽 벽에 맞춰 주세요.'; return; } const n=k=>p.opens.filter(o=>o.is===k).length, l=[n('door')&&`문 ${n('door')}개`,n('win')&&`창문 ${n('win')}개`,fit.bath&&'욕실'].filter(Boolean); $('fSay').textContent=`사진에서 찾은 것: ${['방 모양',...l].join(', ')}. 빨간 선이 방 안쪽 벽과 맞는지 봐 주세요. 틀린 곳은 방을 만든 뒤에도 고칠 수 있어요.`; }
+  // 긴 쪽을 1000칸으로 맞춘다. 작은 사진은 키워야 얇은 벽과 숫자가 보인다
+  const z=Math.min(3,1000/Math.max(im.naturalWidth,im.naturalHeight)), w=Math.round(im.naturalWidth*z), h=Math.round(im.naturalHeight*z), cv=document.createElement('canvas'), x=cv.getContext('2d',{willReadFrequently:true}), put=deg=>{ cv.width=w; cv.height=h; x.imageSmoothingQuality='high'; x.fillStyle='#fff'; x.fillRect(0,0,w,h); x.translate(w/2,h/2); x.rotate(-deg*Math.PI/180); x.drawImage(im,-w/2,-h/2,w,h); x.setTransform(1,0,0,1,0,0); }; put(0); const tilt=tiltOf(x.getImageData(0,0,w,h)); if(tilt) put(tilt); URL.revokeObjectURL(u);
+  let src=''; for(const q of [.7,.5,.3]){ src=cv.toDataURL('image/jpeg',q); if(src.length<6e5) break; } const now=fit={src,iw:w,ih:h,c:{x:0,y:0,w,h},s:null,free:false,busy:true,whole:null,plan:null,bath:null,names:[],pick:-1,hand:false,see:false}; for(const id of ['fW','fH','fP']) $(id).value=''; $('fGo').disabled=true; $('fBox').hidden=$('fPhoto').hidden=true; $('fRooms').innerHTML=''; $('fSize').textContent=''; $('fSay').textContent='사진에서 벽과 방을 찾고 있어요. 몇 초만 기다려 주세요.'; show('fit'); drawFit();
+  await new Promise(f=>setTimeout(f,60)); if(fit!==now) return; let p=null; try{ p=readPlan(x.getImageData(0,0,w,h)); }catch(e){ console.warn(e); } if(fit!==now) return; fit.busy=false; $('fGo').disabled=false; let s=p?.scale||p?.about||0; if(p?.poly&&!p.scale&&(twice(p.poly)/2*s*s/33058<p.rooms.length||Math.max(p.frame.w,p.frame.h)*s>MOST)) s=0; // 방 하나가 한 평도 안 되거나 집이 20m를 넘으면 문을 잘못 본 것이다
+  if(p?.poly){ nameOpens(p,s); fit.bath=bathOf(p); for(const r of p.rooms) nameOpens(r,s); fit.whole=fit.plan=p; fit.names=roomNames(p,fit.bath); fit.c={...p.frame}; if(s) fit.s=[s,s]; } else { fit.hand=true; fit.c=guess(cv); }
+  fitFill(); $('fSize').textContent=!p?.poly||!s?'이 사진에서는 실제 크기를 알 수 없었어요. 가로 길이를 적어 주세요. 모르면 평수만 적어도 돼요.':p.scale?`사진에 적힌 숫자(${p.nums.slice(0,4).join(', ')})로 계산한 크기예요. 실제와 다르면 고쳐 주세요.`:'적힌 숫자가 없어서 문 폭을 85cm로 보고 어림한 크기예요. 실제 가로를 알면 고쳐 주세요.'; drawFit(); fitText(); };
+function fitText(){ const p=fit.whole, all=many(), n=k=>fit.made.opens.filter(o=>o.k===k).length; $('fPhoto').hidden=!p||fit.hand; $('fPhoto').textContent=fit.see?'찾은 방 보기':'사진과 비교'; $('fPhoto').setAttribute('aria-pressed',fit.see); $('fBox').hidden=!p; $('fBox').textContent=fit.hand?'찾은 방 보기':'직접 맞추기'; $('fBox').setAttribute('aria-pressed',fit.hand); $('fGo').textContent=all&&!fit.hand?(fit.pick<0?'집 전체 만들기':'이 방만 만들기'):'방 만들기';
+  $('fRooms').hidden=!all||fit.hand; $('fRooms').innerHTML=all&&!fit.hand?`<button data-f="-1" aria-pressed="${fit.pick<0}">집 전체</button>`+fit.names.map((t,k)=>[t==='욕실'?999:+t.slice(2),`<button data-f="${k}" aria-pressed="${fit.pick===k}"><i style="background:${tint(k)}"></i>${t}</button>`]).sort((a,b)=>a[0]-b[0]).map(v=>v[1]).join(''):'';
+  if(fit.hand){ $('fSay').textContent='하얀 점 네 개를 끌어서 빨간 네모를 방 안쪽 벽에 맞춰 주세요.'; return; } if(fit.pick>=0){ const t=fit.names[fit.pick]; $('fSay').textContent=`${t}만 만들어요. 다시 누르면 집 전체로 돌아가요.`; return; }
+  const l=[all?`방 ${fit.names.filter(t=>t!=='욕실').length}개`:'방 모양',fit.made.blocks.some(b=>b.k==='bath')&&'욕실',n('door')&&`문 ${n('door')}개`,n('win')&&`창문 ${n('win')}개`].filter(Boolean);
+  $('fSay').textContent=`${l.join(', ')} 찾았어요. ${all?'한 곳만 꾸미려면 그 방을 누르세요.':'틀린 곳은 만든 뒤에 고칠 수 있어요.'}`; }
+const choose=k=>{ fit.pick=k===fit.pick?-1:k; fit.plan=fit.pick<0?fit.whole:fit.whole.rooms[fit.pick]; fitFill(); drawFit(); fitText(); };
+on('fRooms',({f},b)=>{ choose(+f); $('fRooms').querySelector(`[data-f="${f}"]`)?.focus(); }); $('fPic').addEventListener('click',e=>{ const z=e.target.closest('[data-z]'); if(z) choose(+z.dataset.z); });
 // 막힌 칸 가운데 가장 욕실다운 것: 크기가 알맞고, 바닥 색이 다르거나 그려진 것이 많고, 현관문이 없는 칸
 function bathOf(p){ const area=twice(p.poly)/2, s=p.scale, big=b=>s?b.n*s*s/10000:b.n/area*20, mids=p.opens.filter(o=>o.is==='door').map(o=>{ const a=p.poly[o.side], b=p.poly[(o.side+1)%p.poly.length], z=Math.hypot(b[0]-a[0],b[1]-a[1]), t=(o.pos+o.len/2)/z; return [a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]; });
   const l=p.cells.filter(b=>b.full>.72&&big(b)>1&&big(b)<9&&Math.min(b.w,b.h)>Math.min(p.frame.w,p.frame.h)*.16&&!mids.some(([x,y])=>x>b.x-p.T&&x<b.x+b.w+p.T&&y>b.y-p.T&&y<b.y+b.h+p.T)).map(b=>({b,v:Math.min(1,b.tint/25)+Math.min(1,b.busy*9)+(b.doors.length?.7:big(b)>1.7&&big(b)<5?.6:0)-Math.abs(big(b)-3.2)*.12})).sort((a,b)=>b.v-a.v); return l[0]?.v>.5?l[0].b:null; }
 grab($('fPic'),{ none(){}, pick(k){ return [k[1]==='l'?fit.c.x:fit.c.x+fit.c.w,k[0]==='t'?fit.c.y:fit.c.y+fit.c.h]; }, move(k,x,y){ const c=fit.c, m=Math.max(fit.iw,fit.ih)*.05, r=c.x+c.w, b=c.y+c.h; x=Math.max(0,Math.min(fit.iw,x)); y=Math.max(0,Math.min(fit.ih,y));
-    if(k[1]==='l'){ c.x=Math.min(x,r-m); c.w=r-c.x; } else c.w=Math.max(m,x-c.x); if(k[0]==='t'){ c.y=Math.min(y,b-m); c.h=b-c.y; } else c.h=Math.max(m,y-c.y); drawFit(); }, end(){ if(!fit.free&&$('fW').value) fitSize('fW'); drawFit(); } });
-for(const id of ['fW','fP']) $(id).oninput=()=>{ if(id==='fP') fit.free=false; if(id==='fW'&&fit.free) return fitSize('fH'); fitSize(id); }; $('fH').oninput=()=>{ if($('fW').value) fit.free=true; fitSize('fH'); }; $('fNo').onclick=()=>{ fit=null; edit(); };
-$('fBox').onclick=()=>{ const w=$('fW').value; fit.plan=fit.bath=null; fitText(); if(w) fitSize('fW'); drawFit(); };
-$('fGo').onclick=()=>{ const W=cm('fW'), H=cm('fH'); if(!num(W,150,1000)||!num(H,150,1000)){ $('fSize').textContent=$('fW').value?'방 가로와 세로는 150cm에서 1000cm 사이여야 해요. 숫자나 빨간 선을 확인해 주세요.':'실제 가로 길이나 평수를 적어 주세요. 그래야 가구를 실제 크기로 놓을 수 있어요.'; $(W?'fH':'fW').focus(); return; }
-  const {iw,ih,c}=fit, was=JSON.stringify(S.room), z=W/c.w, y=H/c.h, r=planRoom(fit,W,H); r.room.pic={x:-c.x*z,y:-c.y*y,w:iw*z,h:ih*y}; S.photo={src:fit.src}; S.room=r.room; const found=!!fit.plan; fit=null; const n=k=>S.room.opens.filter(o=>o.k===k).length, l=[`문 ${n('door')}개`,n('win')&&`창문 ${n('win')}개`,S.room.blocks.some(b=>b.k==='bath')&&'욕실'].filter(Boolean);
-  edit(found?`사진대로 ${S.room.W}×${S.room.H}cm 방을 만들었어요(${l.join(', ')}). ${r.nodoor?'문은 못 찾아서 아무 데나 두었으니 끌어서 옮겨 주세요. ':''}틀린 곳은 누르고 끌어서 고치고, 콘센트와 싱크대는 '구조 더하기'에서 넣어 주세요.`:'네모난 방이 아니면 방 모양부터 사진에 맞춰 주세요. 그다음 문을 끌어 맞추고 창문, 욕실, 콘센트를 더하면 돼요.'); past.push(was); $('eUndo').disabled=false; };
+    if(k[1]==='l'){ c.x=Math.min(x,r-m); c.w=r-c.x; } else c.w=Math.max(m,x-c.x); if(k[0]==='t'){ c.y=Math.min(y,b-m); c.h=b-c.y; } else c.h=Math.max(m,y-c.y); drawFit(); }, end(){ if($('fW').value){ const {w,h}=fit.c, k=cm('fW')/w; fit.s=[k,fit.free?cm('fH')/h:k]; fitFill('fW'); } drawFit(); } });
+for(const id of ['fW','fH','fP']) $(id).oninput=()=>{ fitSize(id); if(!fit.hand&&!fit.see) drawFit(); }; $('fNo').onclick=()=>{ fit=null; edit(); };
+$('fPhoto').onclick=()=>{ fit.see=!fit.see; fitText(); drawFit(); };
+$('fBox').onclick=()=>{ fit.hand=!fit.hand; fit.see=false; fit.pick=-1; fit.plan=fit.hand?null:fit.whole; const W=$('fW').value; if(W&&fit.s) fitFill(); fitText(); drawFit(); };
+$('fGo').onclick=()=>{ const {w,h}=fitBox(), W=fit.s?Math.round(w*fit.s[0]):0, H=fit.s?Math.round(h*fit.s[1]):0; if(!num(W,150,MOST)||!num(H,150,MOST)){ $('fSize').textContent=!fit.s?'실제 가로 길이나 평수를 적어 주세요. 그래야 가구를 실제 크기로 놓을 수 있어요.':Math.max(W,H)>MOST?`한쪽이 ${MOST/100}m보다 길어서 한 번에 만들 수 없어요. ${many()&&!fit.hand?'방 하나를 골라 주세요.':'숫자를 확인해 주세요.'}`:'가로와 세로는 150cm보다 길어야 해요. 숫자를 확인해 주세요.'; $(W?'fH':'fW').focus(); return; }
+  const {iw,ih,plan:p}=fit, c=fitBox(), all=p&&fit.pick<0&&many(), rooms=all?fit.names.filter(t=>t!=='욕실').length:0, was=snapE(), z=W/c.w, y=H/c.h, r=planRoom({plan:p,bath:fit.pick<0?fit.bath:null},W,H); r.room.pic={x:-c.x*z,y:-c.y*y,w:iw*z,h:ih*y}; S.photo={src:fit.src}; S.pid=null; S.room=r.room; fit=null; const n=k=>S.room.opens.filter(o=>o.k===k).length, l=[rooms&&`방 ${rooms}개`,!r.nodoor&&`문 ${n('door')}개`,n('win')&&`창문 ${n('win')}개`,S.room.blocks.some(b=>b.k==='bath')&&'욕실'].filter(Boolean);
+  edit(p?`사진대로 ${W}×${H}cm ${all?'집':'방'}을 만들었어요${l.length?`(${l.join(', ')})`:''}. ${r.nodoor?'문은 못 찾아서 아무 데나 두었으니 끌어서 옮겨 주세요. ':''}틀린 곳은 누르고 끌어서 고치고, 콘센트와 싱크대는 '구조 더하기'에서 넣어 주세요.`:"네모난 방이 아니면 방 모양부터 맞춰 주세요. 위의 '사진 비춰 보기'를 켜면 사진을 보면서 문과 창문 자리를 맞출 수 있어요."); keep(was); $('eUndo').disabled=false; };
+// 사진이 조금 비뚤어서 살짝 기운 벽은 반듯하게 펴고, 다시 W×H에 꽉 차게 맞춘다
+function upright(l,W,H){ const o=l.map(p=>[...p]), n=o.length; for(let t=0;t<4;t++) for(let k=0;k<n;k++){ const a=o[k], b=o[(k+1)%n], dx=Math.abs(a[0]-b[0]), dy=Math.abs(a[1]-b[1]); if(dx<dy*.07) a[0]=b[0]=(a[0]+b[0])/2; else if(dy<dx*.07) a[1]=b[1]=(a[1]+b[1])/2; } const [[x,X],[y,Y]]=sizeOf(o); return o.map(p=>[(p[0]-x)/(X-x)*W,(p[1]-y)/(Y-y)*H]); }
+// 20cm보다 짧은 턱은 규칙에 어긋나므로, 양옆 벽 가운데 짧은 쪽을 긴 쪽에 맞춰 없앤다
+function smooth(l){ for(let t=0;t<40&&l.length>4;t++){ const E=edgesOf(l), n=l.length, k=E.reduce((m,e,i)=>e.len<E[m].len?i:m,0), p=E[(k+n-1)%n], q=E[(k+1)%n]; if(E[k].len>=20||Math.abs(p.u[0]*q.u[1]-p.u[1]*q.u[0])>.02) break; const o=l.map(v=>[...v]), [a,b,c,z]=[k,(k+1)%n,(k+2)%n,(k+n-1)%n], d=[l[b][0]-l[a][0],l[b][1]-l[a][1]]; if(q.len<p.len) for(const i of [b,c]) o[i]=[o[i][0]-d[0],o[i][1]-d[1]]; else for(const i of [z,a]) o[i]=[o[i][0]+d[0],o[i][1]+d[1]]; l=tidy(o);
+    for(let i=0;i<l.length&&l.length>4;i++){ const [x,y,w]=[l[(i+l.length-1)%l.length],l[i],l[(i+1)%l.length]], f=[y[0]-x[0],y[1]-x[1]], g=[w[0]-y[0],w[1]-y[1]]; if(f[0]*g[1]===f[1]*g[0]&&f[0]*g[0]+f[1]*g[1]<0){ l=tidy(l.filter((_,j)=>j!==i)); i=-1; } } } return l; } // 뾰족하게 되돌아온 점은 뺀다
 // 사진에서 읽은 것을 실제 크기의 방으로 바꾼다. 규칙에 어긋나는 것은 조금 줄여 보고 안 되면 뺀다
 function planRoom({plan:p,bath},W,H){ const R={W,H,opens:[],blocks:[],fixed:[],outs:[]}, door=()=>{ const m=seat(R,{k:'door',len:90},[R.W/2,R.H])||seat(R,{k:'door',len:60},[R.W/2,R.H]); if(m) R.opens.push(m); }; if(!p){ door(); return {room:R}; }
-  const f=p.frame, X=x=>(x-f.x)/f.w*W, Y=y=>(y-f.y)/f.h*H, box4=b=>({x:X(b.x),y:Y(b.y),w:b.w/f.w*W,h:b.h/f.h*H}), T=p.T/f.w*W; const l=tidy(p.poly.map(q=>[Math.max(0,Math.min(W,X(q[0]))),Math.max(0,Math.min(H,Y(q[1])))]));
+  const f=p.frame, X=x=>(x-f.x)/f.w*W, Y=y=>(y-f.y)/f.h*H, box4=b=>({x:X(b.x),y:Y(b.y),w:b.w/f.w*W,h:b.h/f.h*H}), T=p.T/f.w*W; let l=smooth(tidy(upright(p.poly.map(q=>[X(q[0]),Y(q[1])]),W,H))); l=tidy(upright(l,W,H));
   if(!badShape(l)&&!(l.length===4&&edgesOf(l).every(e=>Math.abs(e.u[0]*e.u[1])<.001))) R.poly=l; const O=outline(R), out=(x,y)=>!inPoly(O,x,y);
-  let b=null; if(bath){ const a=box4(bath), thick=(p.inner.length?Math.min(...p.inner.map(i=>Math.min(i.w,i.h)))/f.w*W:10), t=Math.max(5,Math.min(15,thick)), go=(x,y,dx,dy)=>{ for(let k=0;k<T*1.2+6;k++) if(out(x+dx*k,y+dy*k)) return k; return t; }, cx=a.x+a.w/2, cy=a.y+a.h/2, L=go(a.x+2,cy,-1,0)-2,r=go(a.x+a.w-2,cy,1,0)-2,u=go(cx,a.y+2,0,-1)-2,d=go(cx,a.y+a.h-2,0,1)-2, x=Math.max(0,Math.round(a.x-L)), y=Math.max(0,Math.round(a.y-u)); b={k:'bath',x,y,w:Math.min(W,Math.round(a.x+a.w+r))-x,h:Math.min(H,Math.round(a.y+a.h+d))-y,side:0,pos:0,len:70};
+  let b=null, tries=[]; if(bath){ const a=box4(bath), thick=(p.inner.length?Math.min(...p.inner.map(i=>Math.min(i.w,i.h)))/f.w*W:10), t=Math.max(5,Math.min(15,thick)), go=(x,y,dx,dy)=>{ for(let k=0;k<T*1.2+6;k++) if(out(x+dx*k,y+dy*k)) return k; return t; }, cx=a.x+a.w/2, cy=a.y+a.h/2, L=go(a.x+2,cy,-1,0)-2,r=go(a.x+a.w-2,cy,1,0)-2,u=go(cx,a.y+2,0,-1)-2,d=go(cx,a.y+a.h-2,0,1)-2, x=Math.max(0,Math.round(a.x-L)), y=Math.max(0,Math.round(a.y-u)); b={k:'bath',x,y,w:Math.min(W,Math.round(a.x+a.w+r))-x,h:Math.min(H,Math.round(a.y+a.h+d))-y,side:0,pos:0,len:70};
     const g=bath.doors.map(g=>g.v?{side:Math.abs(X(g.c)-b.x)<Math.abs(X(g.c)-b.x-b.w)?1:3,pos:Y(g.a)-b.y,len:Y(g.b)-Y(g.a)}:{side:Math.abs(Y(g.c)-b.y-b.h)<Math.abs(Y(g.c)-b.y)?0:2,pos:X(g.a)-b.x,len:X(g.b)-X(g.a)}).filter(g=>g.len>35&&g.len<140)[0], free=[[0,cx,b.y+b.h+8],[1,b.x-8,cy],[2,cx,b.y-8],[3,b.x+b.w+8,cy]].find(([,x,y])=>!out(x,y)); Object.assign(b,g||{side:free?.[0]??0,pos:((free?.[0]??0)%2?b.h:b.w)/2-35,len:70}); const z=b.side%2?b.h:b.w; b.len=Math.round(Math.max(50,Math.min(90,b.len,z))); b.pos=Math.round(Math.max(0,Math.min(z-b.len,b.pos)));
-    R.blocks=[b]; const why=badRoom({...R,opens:[]}); R.blocks=[]; if(why) b=null; }
+    // 벽 두께만큼 넓힌 칸이 방 밖이나 문에 걸리면, 걸리는 쪽만 원래 칸으로 줄여 본다
+    const core=[Math.ceil(a.x),Math.ceil(a.y),Math.floor(a.x+a.w),Math.floor(a.y+a.h)], wide=[b.x,b.y,b.x+b.w,b.y+b.h], from=b.side%2?b.y+b.pos:b.x+b.pos, make=([x,y,X,Y])=>{ const n={...b,x,y,w:X-x,h:Y-y}, z=n.side%2?n.h:n.w; n.len=Math.min(n.len,z); n.pos=Math.max(0,Math.min(z-n.len,Math.round(from-(n.side%2?y:x)))); return n; }, ones=m=>(m&1)+(m>>1&1)+(m>>2&1)+(m>>3);
+    tries=[...[...Array(16).keys()].sort((p,q)=>ones(p)-ones(q)||p-q).map(m=>make(wide.map((v,k)=>m>>k&1?core[k]:v))),...[4,8,14,20].map(c=>make([core[0]+c,core[1]+c,core[2]-c,core[3]-c]))]; b=tries.find(n=>!badRoom({...R,opens:[],blocks:[n]}))||null; }
   const spots=p.opens.map(o=>{ const a=p.poly[o.side], q=p.poly[(o.side+1)%p.poly.length], z=Math.hypot(q[0]-a[0],q[1]-a[1]), t=(o.pos+o.len/2)/z, dx=(q[0]-a[0])/z*o.len/f.w*W, dy=(q[1]-a[1])/z*o.len/f.h*H; return {k:o.is,len:Math.max(o.is==='door'?60:30,Math.round(Math.hypot(dx,dy)/5)*5),c:[X(a[0]+(q[0]-a[0])*t),Y(a[1]+(q[1]-a[1])*t)]}; }).sort((a,c)=>(a.k==='win')-(c.k==='win'));
   for(const o of spots){ if(b&&o.k==='win'&&o.c[0]>b.x-6&&o.c[0]<b.x+b.w+6&&o.c[1]>b.y-6&&o.c[1]<b.y+b.h+6) continue; const m=seat(R,{k:o.k,len:o.len},o.c); if(m&&Math.hypot(mid(R,m)[0]-o.c[0],mid(R,m)[1]-o.c[1])<40) R.opens.push(m); } const nodoor=!R.opens.some(o=>o.k==='door');
-  if(b) for(const cut of [0,4,8,14,20]){ const n={...b}; if(cut){ if(n.x>0) { n.x+=cut; n.w-=cut; if(!(n.side%2)) n.pos=Math.max(0,n.pos-cut); } else n.w-=cut; if(n.y>0){ n.y+=cut; n.h-=cut; if(n.side%2) n.pos=Math.max(0,n.pos-cut); } else n.h-=cut; n.pos=Math.min(n.pos,(n.side%2?n.h:n.w)-n.len); } R.blocks=[n]; if(n.pos>=0&&!badRoom(R)) break; R.blocks=[]; }
+  const fits=b&&tries.find(n=>!badRoom({...R,blocks:[n]})); if(fits) R.blocks=[fits];
   if(nodoor) door(); // 욕실에 안 쓰인 안쪽 벽
-  for(const i of p.inner.map(box4).sort((a,c)=>c.w*c.h-a.w*a.h)){ if(R.blocks.length>14) break; let a={x:Math.round(i.x),y:Math.round(i.y),w:Math.max(5,Math.round(i.w)),h:Math.max(5,Math.round(i.h))}; for(const e of R.blocks) if(cross(a,e)) a=[{...a,w:e.x-a.x},{...a,x:e.x+e.w,w:a.x+a.w-e.x-e.w},{...a,h:e.y-a.y},{...a,y:e.y+e.h,h:a.y+a.h-e.y-e.h}].sort((p,q)=>Math.max(0,q.w)*Math.max(0,q.h)-Math.max(0,p.w)*Math.max(0,p.h))[0];
+  for(const i of p.inner.map(box4).sort((a,c)=>c.w*c.h-a.w*a.h)){ if(R.blocks.length>60) break; let a={x:Math.round(i.x),y:Math.round(i.y),w:Math.max(5,Math.round(i.w)),h:Math.max(5,Math.round(i.h))}; for(const e of R.blocks) if(cross(a,e)) a=[{...a,w:e.x-a.x},{...a,x:e.x+e.w,w:a.x+a.w-e.x-e.w},{...a,h:e.y-a.y},{...a,y:e.y+e.h,h:a.y+a.h-e.y-e.h}].sort((p,q)=>Math.max(0,q.w)*Math.max(0,q.h)-Math.max(0,p.w)*Math.max(0,p.h))[0];
     const flat=a.w>a.h; for(let k=0;k<T*2.4&&!inside(R,a)&&Math.max(a.w,a.h)>30;k++){ const s=inside(R,{...a,[flat?'x':'y']:a[flat?'x':'y']+(flat?a.w:a.h)/2,[flat?'w':'h']:(flat?a.w:a.h)/2}); if(!s) flat?a.w--:a.h--; else { flat?(a.x++,a.w--):(a.y++,a.h--); } } if(Math.max(a.w,a.h)<30||Math.min(a.w,a.h)<5) continue; R.blocks.push({k:'wall',...a}); if(badRoom(R)) R.blocks.pop(); }
   return {room:R,nodoor}; }
-$('eNoPhoto').onclick=()=>{ S.photo=S.pid=null; delete S.room.pic; drawEdit('사진을 뺐어요. 맞춰 둔 구조는 그대로예요.'); };
+$('eNoPhoto').onclick=()=>{ keep(snapE()); S.room=clone(S.room); S.photo=S.pid=null; delete S.room.pic; seePhoto=false; drawEdit('사진을 뺐어요. 맞춰 둔 구조는 그대로예요.'); };
 $('eDone').onclick=()=>{ const keep=[], lost=[]; for(const i of S.items){ const m=nearest(S.room,keep,i,-1,300); m?keep.push(m):lost.push(label(i)); } S.items=keep; play(lost.length?`바뀐 방에 들어가지 않아서 뺐어요: ${lost.join(', ')}`:keep.length?'바뀐 구조에 맞춰 가구를 옮겨 뒀어요.':'내 가구의 치수를 재서 추가하거나, 가구 목록에서 골라 보세요.'); };
 
 /* 가구 놓기 */
 const cash=()=>mine()?0:R().budget+S.bonus, judge=()=>evaluate(R(),S.items,S.needs,cash());
 const tabs=()=>[...(mine()?['내 가구']:[]),...CATS,...(BOOTH?[]:['예쁜 가구']),'바닥·벽'];
-function play(msg){ sel=-1; past=[]; showFlow=showWire=false; if(!tabs().includes(tab)||page==='edit') tab=tabs()[0]; show('play'); render(msg); }
+function play(msg){ sel=-1; if(whose!==S) wipe(S); showFlow=showWire=false; if(!tabs().includes(tab)||page==='edit') tab=tabs()[0]; show('play'); render(msg); }
 let temp=null, hold=null, showWire=false;
 // 잡은 모서리의 위치와, 벽에서 먼 쪽 모서리
 const spot=(i,h)=>{ const a=rect(i); return [h.right?a.x+a.w:a.x,h.low?a.y+a.h:a.y]; }, corner=i=>{ const a=rect(i), r=R(); return {right:r.W-a.x-a.w>=a.x,low:r.H-a.y-a.h>=a.y}; };
@@ -362,12 +397,12 @@ function render(msg){ const e=judge(), it=S.items[sel], p=held(), v=db.view[M];
     : tab==='예쁜 가구' ? '<button class="new" data-mart="1">가구점 가기</button>'+[...GOODS].sort((a,b)=>db.purse.got.includes(b[0])-db.purse.got.includes(a[0])).map(([t,d])=>{ const own=db.purse.got.includes(t); return `<button ${own?`data-t="${t}"`:'data-mart="1" class="lock"'}>${thumb({t,...d})}${d.n}<span>${own?`${d.w}×${d.h}cm`:WON(d.won)}</span></button>`; }).join('')
     : tab==='내 가구' ? '<button class="new" data-new="1">내 가구 추가하기</button>'+db.own.map((i,k)=>`<div class="own"><button data-own="${k}">${thumb(i)}${esc(i.n)}<span>${i.w}×${i.h}cm</span></button><button data-fix="${k}" aria-label="${esc(i.n)} 고치기">고치기</button></div>`).join('')+(db.own.length?'':'<p>지금 쓰는 가구나 사려는 가구의 가로, 깊이를 재서 넣어 보세요.</p>')
     : Object.entries(ITEMS).filter(([,d])=>d.cat===tab).map(([t,d])=>`<button data-t="${t}" ${!mine()&&d.p>e.left?'disabled':''}>${thumb({t,...d})}${d.n}<span>${d.w}×${d.h}cm</span>${mine()?'':`<span>${d.p}만 원</span>`}</button>`).join('');
-  $('rot').disabled=!it&&!(p&&(sel[0]==='f'||p.k==='bath')); $('resize').disabled=!it&&!(p&&sel[0]!=='p'); $('del').disabled=!it&&!(p&&!lastDoor(S.room,sel)); $('undo').disabled=!past.length; $('done').disabled=!S.items.length; $('flow').setAttribute('aria-pressed',showFlow); $('wire').setAttribute('aria-pressed',showWire);
+  $('rot').disabled=!it&&!(p&&(sel[0]==='f'||p.k==='bath')); $('resize').disabled=!it&&!(p&&sel[0]!=='p'); $('del').disabled=!it&&!(p&&!lastDoor(S.room,sel)); $('undo').disabled=!past.length; $('redo').disabled=!ahead.length; $('tools').classList.toggle('on',!!(it||p)); $('done').disabled=!S.items.length; $('flow').setAttribute('aria-pressed',showFlow); $('wire').setAttribute('aria-pressed',showWire);
   $('dye').hidden=v==='plan'; $('dye').innerHTML=it&&v==='art'?COLORS.map((c,k)=>`<button data-k="${k}" aria-pressed="${k===it.c}" aria-label="${COLOR_NAMES[k]}"><i style="background:${c}"></i></button>`).join(''):'';
-  $('quiz').hidden=mine(); $('struct').hidden=!mine(); $('done').textContent=mine()?'배치표 보기':'방 완성하기';
+  $('quiz').hidden=mine(); $('struct').hidden=!mine(); $('done').textContent=mine()?'배치표':'완성';
   $('note').textContent=mine()?'목록에 있는 가구는 흔한 크기예요. 놓은 뒤 테두리나 하얀 점을 끌거나 크기 바꾸기에 숫자를 적어서 실제 치수에 맞출 수 있어요. 문, 창문, 냉장고, 싱크대도 같은 방법으로 고쳐요. '+(me?'이 방은 계정에도 저장돼요.':'이 방은 이 브라우저에만 저장돼요.'):'가격은 게임용 예시예요. 가구 크기를 바꾸면 값도 같이 바뀌어요.';
   if(!mine()){ const n=3-S.asked.length; $('quiz').disabled=!n; $('quiz').textContent=n?`퀴즈로 5만 원 받기 (${n}번)`:'광고로 더 받기는 앱에서 열려요'; } save(); }
-const mark=()=>{ past.push(JSON.stringify([S.items,S.room])); if(past.length>50) past.shift(); }, put=(m,msg)=>{ mark(); S.items[sel]=m; render(msg); };
+const snapP=()=>JSON.stringify([S.items,S.room,S.floor,S.wall]), mark=()=>keep(snapP()), put=(m,msg)=>{ mark(); S.items[sel]=m; render(msg); };
 function add(spec){ const r=R(), d=ITEMS[spec.t], name=spec.n||d.n; if(!mine()&&d.p>judge().left) return; const go=i=>{ mark(); S.items.push(i); sel=S.items.length-1; render(`${name} 도착! 끌어서 옮기고, 테두리나 하얀 점을 끌어서 크기를 맞춰 보세요.`); if($('plan').getBoundingClientRect().top<0) $('plan').scrollIntoView({block:'start'}); };
   if(spec.t==='chair') for(const k of S.items) if(def(k).desk&&k.t!=='bunk'){ const a=rect(k), t=(k.r+2)%4, i={...spec,r:t}, [w,h]=size(i); i.x=k.r===1?a.x-w:k.r===3?a.x+a.w:Math.round(a.x+(a.w-w)/2); i.y=k.r===0?a.y+a.h:k.r===2?a.y-h:Math.round(a.y+(a.h-h)/2); if(canPlace(r,S.items,i,-1)) return go(i); }
   if(d.curtain) return hangCurtain(spec,go,name);
@@ -399,10 +434,12 @@ $('plan').onkeydown=e=>{ const g=mine()?5:10, m={ArrowLeft:[-g,0],ArrowRight:[g,
   else if(m&&i){ e.preventDefault(); const to={...i,x:i.x+m[0],y:i.y+m[1]}; canPlace(R(),S.items,to,sel)?put(to):render('그쪽은 막혀 있어요.'); }
   else if(e.key==='Enter'&&all.length){ sel=all[(all.indexOf(sel)+1)%all.length]; render(); } else if(e.code==='KeyR'&&!e.ctrlKey&&!e.metaKey) rotate(); else if(e.key==='Delete'||e.key==='Backspace'){ e.preventDefault(); remove(); } };
 on('views',({v})=>{ db.view[M]=v; render(v==='plan'?'가구를 고르면 벽과 옆 가구까지의 거리(cm)가 나와요.':'색을 바꾸고 소품을 더해 꾸며 보세요.'); });
-on('shop',d=>{ if(d.mart) mart(); else if(d.t) add(fresh(d.t)); else if(d.new) maker('new'); else if(d.own) add({...db.own[d.own]}); else if(d.fix) maker('own',+d.fix); else if(d.floor){ S.floor=+d.floor; render(); } else if(d.wall){ S.wall=+d.wall; render(); } });
+on('shop',d=>{ if(d.mart) mart(); else if(d.t) add(fresh(d.t)); else if(d.new) maker('new'); else if(d.own) add({...db.own[d.own]}); else if(d.fix) maker('own',+d.fix); else if(d.floor){ if(S.floor!==+d.floor) mark(); S.floor=+d.floor; render(); } else if(d.wall){ if(S.wall!==+d.wall) mark(); S.wall=+d.wall; render(); } });
 on('tabs',d=>{ tab=d.c; render(); $('shop').scrollLeft=0; $('tabs').querySelector('[aria-pressed=true]').focus(); }); on('dye',d=>put({...S.items[sel],c:+d.k}));
 $('rot').onclick=rotate; $('del').onclick=remove; $('resize').onclick=()=>maker(held()?'part':'item',sel);
-$('undo').onclick=()=>{ if(past.length){ [S.items,S.room]=JSON.parse(past.pop()); sel=-1; render('한 단계 되돌렸어요.'); } };
+const replay=(from,to,msg)=>{ const v=turnTo(from,to,snapP); if(!v) return; [S.items,S.room,S.floor,S.wall]=JSON.parse(v); sel=-1; render(msg); }; $('undo').onclick=()=>replay(past,ahead,'한 단계 되돌렸어요.'); $('redo').onclick=()=>replay(ahead,past,'되돌린 것을 다시 했어요.');
+// 컴퓨터에서는 Ctrl+Z, Ctrl+Shift+Z(또는 Ctrl+Y)로도 된다
+addEventListener('keydown',e=>{ if(!(e.ctrlKey||e.metaKey)||e.altKey||!['KeyZ','KeyY'].includes(e.code)||!calm()||document.activeElement?.matches('input,select')) return; const again=e.code==='KeyY'||e.shiftKey, b=$({play:again?'redo':'undo',edit:again?'eRedo':'eUndo'}[page]); if(b){ e.preventDefault(); b.click(); } });
 $('flow').onclick=()=>{ showFlow=!showFlow; render(showFlow?'파란 곳은 현관에서 60cm 폭으로 걸어갈 수 있는 바닥이에요.':'가구를 끌어서 옮겨 보세요.'); };
 $('wire').onclick=()=>{ showWire=!showWire; const pw=S.items.some(i=>def(i).pw); render(!showWire?'가구를 끌어서 옮겨 보세요.':!R().outs?.length?'콘센트가 아직 없어요. 구조 바꾸기에서 콘센트 자리를 넣어 주세요.':!pw?'책상, TV장, 조명처럼 전기를 쓰는 가구를 놓으면 콘센트까지 전선 길이가 나와요.':`콘센트까지 벽을 돌아가는 전선 길이예요. ${CORD}cm가 넘으면 빨간 점선으로 나와요.`); };
 
@@ -440,14 +477,17 @@ function ask(seen,win,done){ if(seen.length>=QUIZ.length) seen.length=0; const r
 $('quiz').onclick=()=>{ if(S.asked.length<3) ask(S.asked,()=>{ S.bonus+=5; return '5만 원을 받았어요.'; },ok=>render(ok==null?'':ok?'예산이 5만 원 늘었어요.':'다음 문제에 다시 도전해 보세요.')); };
 $('ask').addEventListener('close',()=>after()); $('shut').onclick=()=>$('ask').close();
 
-/* 내 예산과 가구점. 광고와 충전은 앱을 만들 때 붙인다 */
-function mart(msg){ const p=db.purse, t=today(); if(p.qday!==t){ p.qday=t; p.q=0; } $('won').textContent=WON(p.won); $('martSay').textContent=msg||'디자인이 특별한 가구는 내 예산으로 사야 놓을 수 있어요. 한 번 사면 어느 방에나 놓을 수 있어요.';
+/* 가구점과 나의 예산. 광고와 결제는 앱을 만들 때 붙인다 */
+function mart(msg){ const p=db.purse; $('martWon').textContent=`내 예산 ${WON(p.won)}`; $('martBack').hidden=!S; $('martSay').textContent=typeof msg==='string'?msg:'디자인이 특별한 가구예요. 한 번 사면 어느 방에나 놓을 수 있어요.';
+  $('goods').innerHTML=GOODS.map(([k,d])=>{ const own=p.got.includes(k), w=d.w,h=d.h; return `<div class="good"><svg viewBox="${-w*.2-6} ${-h*.2-6} ${w*1.4+12} ${h*1.4+12}" aria-hidden="true"><g transform="scale(3)">${art(k,COLORS[d.c],w,h)}</g></svg><b>${d.n}</b><span>${w}×${h}cm</span><button data-buy="${k}" ${own?'disabled':''}>${own?'샀어요':WON(d.won)}</button></div>`; }).join(''); if(page!=='mart') show('mart'); }
+on('goods',({buy})=>{ const d=ITEMS[buy], p=db.purse; if(!d) return; if(d.won>p.won) return sure('예산이 모자라요',`${josa(d.n,'은','는')} ${WON(d.won)}이에요. ${WON(d.won-p.won)}을 더 모으면 살 수 있어요.`,'예산 모으기',()=>purse(),'닫기');
+  sure(`${josa(d.n,'을','를')} 살까요?`,`${WON(d.won)}을 쓰고 ${WON(p.won-d.won)}이 남아요. 한 번 사면 여러 방에 놓을 수 있어요.`,'사기',()=>{ if(p.won<d.won||p.got.includes(buy)) return; p.won-=d.won; p.got.push(buy); save(); mart(`${josa(d.n,'을','를')} 샀어요! 방 꾸미기의 '예쁜 가구'에서 놓아 보세요.`); }); });
+function purse(msg){ const p=db.purse, t=today(); if(p.qday!==t){ p.qday=t; p.q=0; } if(page!=='purse') came=page; $('won').textContent=WON(p.won); $('wonSay').textContent=typeof msg==='string'?msg:'';
   const left=DAILY-p.q, row=(k,name,text,go,off)=>`<li><div><b>${name}</b><span>${text}</span></div><button data-earn="${k}" class="main" ${off?'disabled':''}>${go}</button></li>`;
-  $('earn').innerHTML=row('day','출석 체크',`하루에 한 번 ${WON(DAY)}`,p.day===t?'오늘 받았어요':`${WON(DAY)} 받기`,p.day===t)+row('quiz','퀴즈',`맞히면 ${WON(RIGHT)}, 하루 ${DAILY}번`,left?`퀴즈 풀기 (${left}번)`:'오늘은 다 풀었어요',!left)+row('ad','광고 보기',`볼 때마다 ${WON(AD)}, 퀴즈를 다 푼 뒤 하루 ${DAILY}번`,'앱에서 열려요',true)+row('pay','충전하기','진짜 돈으로 내 예산 채우기','앱에서 열려요',true);
-  $('goods').innerHTML=GOODS.map(([k,d])=>{ const own=p.got.includes(k), w=d.w,h=d.h; return `<div class="good"><svg viewBox="${-w*.2-6} ${-h*.2-6} ${w*1.4+12} ${h*1.4+12}" aria-hidden="true"><g transform="scale(3)">${art(k,COLORS[d.c],w,h)}</g></svg><b>${d.n}</b><span>${w}×${h}cm</span><button data-buy="${k}" ${own||d.won>p.won?'disabled':''}>${own?'샀어요':WON(d.won)}</button></div>`; }).join(''); save(); if(page!=='mart') show('mart'); }
-on('earn',({earn})=>{ const p=db.purse; if(earn==='day'&&p.day!==today()){ p.day=today(); p.won+=DAY; mart(`출석 체크 완료! ${WON(DAY)}을 받았어요. 내일 또 만나요.`); }
-  else if(earn==='quiz'&&p.q<DAILY){ p.q++; ask(p.seen,()=>{ p.won+=RIGHT; return `${WON(RIGHT)}을 받았어요.`; },()=>mart()); } });
-on('goods',({buy})=>{ const d=ITEMS[buy], p=db.purse; if(!d) return; sure(`${josa(d.n,'을','를')} 살까요?`,`${WON(d.won)}을 쓰고 ${WON(p.won-d.won)}이 남아요. 한 번 사면 여러 방에 놓을 수 있어요.`,'사기',()=>{ if(p.won<d.won||p.got.includes(buy)) return; p.won-=d.won; p.got.push(buy); mart(`${josa(d.n,'을','를')} 샀어요! 방 꾸미기의 '예쁜 가구'에서 놓아 보세요.`); }); });
+  $('earn').innerHTML=row('day','출석 체크',`하루에 한 번 ${WON(DAY)}`,p.day===t?'오늘 받았어요':`${WON(DAY)} 받기`,p.day===t)+row('quiz','퀴즈',`맞히면 ${WON(RIGHT)}, 하루 ${DAILY}번`,left?`퀴즈 풀기 (${left}번)`:'오늘은 다 풀었어요',!left)+row('ad','광고 보기',`볼 때마다 ${WON(AD)}, 하루 ${DAILY}번`,'앱에서 열려요',true); save(); if(page!=='purse') show('purse'); }
+const attend=()=>{ const p=db.purse; if(p.day!==today()){ p.day=today(); p.won+=DAY; save(); } return `출석 체크 완료! ${WON(DAY)}을 받았어요. 내일 또 만나요.`; };
+on('earn',({earn})=>{ const p=db.purse; if(earn==='day'&&p.day!==today()) purse(attend()); else if(earn==='quiz'&&p.q<DAILY){ p.q++; ask(p.seen,()=>{ p.won+=RIGHT; return `${WON(RIGHT)}을 받았어요.`; },()=>purse()); } });
+const pay=()=>show('pay'); $('goDay').onclick=()=>start(attend()); $('goPay').onclick=pay; $('toMart').onclick=()=>{ S=null; mart(); }; for(const id of ['goWon','martWon','goPurse','payPurse']) $(id).onclick=()=>purse();
 
 /* 결과와 배치표 */
 function finish(){ const e=judge(); sel=-1; if(mine()) return sheet(e); save();
@@ -465,8 +505,9 @@ function sheet(e){ draw($('sShot'),R(),S,{mode:db.view[M]}); $('sName').textCont
   $('checks').innerHTML=list.map(([ok,t])=>`<li class="${ok?'':'no'}"><b>${ok?'좋음':'확인'}</b><span>${esc(t)}</span></li>`).join(''); $('sRows').innerHTML=rows().map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join(''); $('sCopy').textContent='배치표 복사'; save(); show('sheet'); }
 $('sCopy').onclick=async()=>{ try{ await navigator.clipboard.writeText(`${S.name} 배치표 (${R().W}×${R().H}cm)\n`+rows().map(r=>`${r[0]}: ${r[1]}cm, 왼쪽 벽에서 ${r[2]}, 위쪽 벽에서 ${r[3]}`).join('\n')); $('sCopy').textContent='복사했어요'; }catch{ $('sCopy').textContent='복사할 수 없어요'; } };
 
-$('goPrac').onclick=$('other').onclick=pick; $('goMine').onclick=$('toMine').onclick=hub; $('home').onclick=()=>mine()?hub():pick(); document.querySelectorAll('.back').forEach(b=>b.onclick=start); $('goMart').onclick=()=>mart(); $('martBack').onclick=()=>{ if(!S) return start(); play('이어서 꾸며 보세요.'); tab='예쁜 가구'; render(); };
-$('resume').onclick=()=>{ M='prac'; S=db.prac; play('지난번에 연습하던 방이에요.'); }; $('struct').onclick=()=>edit(); $('done').onclick=finish; $('again').onclick=()=>play('마음에 들 때까지 고쳐 보세요.'); $('sBack').onclick=()=>play('이어서 꾸며 보세요.');
+$('goPrac').onclick=$('other').onclick=pick; $('goMine').onclick=$('toMine').onclick=()=>hub(); $('home').onclick=()=>mine()?hub():pick(); $('heroMine').onclick=()=>{ const r=db.rooms.find(r=>r.id===db.last)||db.rooms[0]; enter(r); play(`${r.name}, 이어서 꾸며 보세요.`); };
+on('bar',({go})=>{ if(go!=='mart') S=null; ({start,hub,mart,my})[go](); }); $('goMart').hidden=$('goMy').hidden=BOOTH; $('martBack').onclick=()=>{ if(!S) return start(); play('이어서 꾸며 보세요.'); tab='예쁜 가구'; render(); };
+$('resume').onclick=()=>{ M='prac'; S=db.prac; play('지난번에 연습하던 방이에요.'); }; $('struct').onclick=()=>edit(); $('done').onclick=finish; $('again').onclick=()=>play('마음에 들 때까지 고쳐 보세요.'); $('sBack').onclick=()=>play('이어서 꾸며 보세요.'); $('rBack').onclick=()=>play('마음에 들 때까지 고쳐 보세요.');
 
 addEventListener('hashchange',()=>{ if(/^#booth/.test(location.hash)||BOOTH) location.reload(); });
 /* 이미지로 저장: 지금 보기 방식 그대로 그려서 그림 파일로 만든다 */
@@ -480,7 +521,7 @@ async function shoot(){ const e=judge(), svg=document.createElementNS('http://ww
 document.querySelectorAll('.shoot').forEach(b=>b.onclick=async()=>{ b.disabled=true; try{ await shoot(); }catch{ b.textContent='그림을 만들지 못했어요'; } b.disabled=false; });
 $('snNo').onclick=()=>$('snap').close(); $('snGo').onclick=async()=>{ if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[shotFile]})){ try{ await navigator.share({files:[shotFile]}); return; }catch(e){ if(e.name==='AbortError') return; } } const a=document.createElement('a'); a.href=$('snPic').src; a.download=shotFile.name; a.click(); };
 
-const boot=d=>{ if(d?.db) take(d.db); if(BOOTH&&(ADMIN||!db.nick)) return booth(); start(); if(!d||!['mart','pick','hub','edit','play','result','sheet'].includes(d.page)) return; if(d.page==='mart') return mart(); if(d.page==='pick') return pick(); if(d.page==='hub') return hub(); M=d.M==='mine'?'mine':'prac'; S=mine()?db.rooms.find(r=>r.id===d.sid):db.prac; if(!S) return; if(d.page==='edit'&&mine()) edit(); else if(d.page==='play') play('이어서 꾸며 보세요.'); else finish(); };
+const boot=d=>{ if(d?.db) take(d.db); if(BOOTH&&(ADMIN||!db.nick)) return booth(); start(); if(!d) return; const go={mart,pick,hub,my,purse,pay}[d.page]; if(go) return go(); if(!['edit','play','result','sheet'].includes(d.page)) return; M=d.M==='mine'?'mine':'prac'; S=mine()?db.rooms.find(r=>r.id===d.sid):db.prac; if(!S) return; if(d.page==='edit'&&mine()) edit(); else if(d.page==='play') play('이어서 꾸며 보세요.'); else finish(); };
 window.claude?.hot?.snapshot?.(()=>({db,M,page,sid:S?.id}));
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data); if(me) sync();
 }

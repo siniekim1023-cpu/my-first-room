@@ -40,11 +40,12 @@ function walk(R,items){
   for(let y=0;y<ny;y++) for(let x=0;x<nx;x++){ D[y*N+x]+=(x?D[y*N+x-1]:0)+(y?D[(y-1)*N+x]:0)-(x&&y?D[(y-1)*N+x-1]:0); go[y*nx+x]=D[y*N+x]>0; }
   return {nx,ny,solid,go,away};
 }
-function openFloor({nx,ny,solid}){ // 가장 넓은 빈 직사각형
-  const col=Array(nx).fill(0); let best={a:0,w:0,h:0};
-  for(let y=0;y<ny;y++){ for(let x=0;x<nx;x++) col[x]=solid[y*nx+x]?0:col[x]+1;
-    for(let a=0;a<nx;a++){ let m=1e9; for(let b=a;b<nx&&col[b];b++){ m=Math.min(m,col[b]); const w=b-a+1; if(w>=16&&m>=16&&m*w>best.a) best={a:m*w,w:w*G,h:m*G}; } } }
-  return best;
+function openFloor({nx,ny,solid}){ // 가장 넓은 빈 직사각형. 줄마다 위로 비어 있는 높이를 재고, 낮아질 때마다 그 높이의 네모를 잰다
+  const col=new Int32Array(nx+1), at=new Int32Array(nx+1), up=new Int32Array(nx+1); let best={a:0,x:0,w:0,h:0};
+  for(let y=0;y<ny;y++){ let n=0, row={a:0,x:0,w:0,h:0}; for(let x=0;x<nx;x++) col[x]=solid[y*nx+x]?0:col[x]+1;
+    for(let x=0;x<=nx;x++){ let from=x; while(n&&up[n-1]>=col[x]){ n--; from=at[n]; const w=x-from, h=up[n]; if(w>=16&&h>=16&&(w*h>row.a||w*h===row.a&&(from<row.x||from===row.x&&w<row.w))) row={a:w*h,x:from,w,h}; } at[n]=from; up[n++]=col[x]; }
+    if(row.a>best.a) best=row; }
+  return {a:best.a,w:best.w*G,h:best.h*G};
 }
 const CORD=150; // 가전 전선 길이를 150cm쯤으로 본다
 // 연습용 집의 가구값(만 원). 크기를 바꾸면 넓이만큼 값도 바뀐다. 커튼은 창문에 맞춰 달리므로 그대로

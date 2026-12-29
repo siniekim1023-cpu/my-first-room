@@ -1,4 +1,5 @@
 // 방 모양 계산. 방은 네모(W×H)가 기본이고, poly가 있으면 그 꼭짓점(시계 방향, cm)이 방 안쪽 벽이다
+const MOST=2000; // 가로세로 한계(cm). 이보다 크면 동선 계산이 휴대폰에서 버벅인다
 const outline=R=>R.poly||[[0,0],[R.W,0],[R.W,R.H],[0,R.H]];
 const edgesOf=(m=>pts=>{ if(!m.has(pts)) m.set(pts,pts.map((a,k)=>{ const b=pts[(k+1)%pts.length], len=Math.hypot(b[0]-a[0],b[1]-a[1])||1, u=[(b[0]-a[0])/len,(b[1]-a[1])/len]; return {a,b,len,u,n:[-u[1],u[0]]}; })); return m.get(pts); })(new WeakMap());
 // 문과 창문의 side가 가리키는 벽. u는 벽을 따라가는 방향, n은 방 안쪽 방향
@@ -19,7 +20,7 @@ function inside(R,r){ if(!R.poly) return r.x>=0&&r.y>=0&&r.x+r.w<=R.W&&r.y+r.h<=
 /* 모양 바꾸기 */
 const sizeOf=pts=>[0,1].map(k=>{ const v=pts.map(p=>p[k]); return [Math.min(...v),Math.max(...v)]; });
 function badShape(pts){ const E=edgesOf(pts), [X,Y]=sizeOf(pts), n=pts.length;
-  if([X,Y].some(([a,b])=>!(b-a>=150&&b-a<=1000))) return '방 크기는 150cm에서 1000cm 사이로 넣어 주세요.';
+  if([X,Y].some(([a,b])=>!(b-a>=150&&b-a<=MOST))) return `방 크기는 150cm에서 ${MOST}cm 사이로 넣어 주세요.`;
   if(E.some(e=>e.len<19.5)) return '벽 하나는 20cm보다 길어야 해요.'; if(E.some((e,k)=>{ const f=E[(k+1)%n]; return e.u[0]*f.u[0]+e.u[1]*f.u[1]<-.96; })) return '모서리가 너무 뾰족해요.';
   const side=(p,q,r)=>(q[0]-p[0])*(r[1]-p[1])-(q[1]-p[1])*(r[0]-p[0]);
   const on=(p,q,r)=>!side(p,q,r)&&Math.min(p[0],q[0])<=r[0]&&r[0]<=Math.max(p[0],q[0])&&Math.min(p[1],q[1])<=r[1]&&r[1]<=Math.max(p[1],q[1]);

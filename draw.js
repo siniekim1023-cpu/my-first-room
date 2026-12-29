@@ -139,6 +139,9 @@ function pulls(a,fs,{one,only,mouse}){ const big=v=>v>=fs*2.6, all=big(Math.min(
 function sizeTags(R,i,fs){ const a=rect(i), z=fs*.95, cx=a.x+a.w/2, cy=a.y+a.h/2, w=`${a.w}cm`, h=`${a.h}cm`, dx=pillW(h,z)/2+6, dy=z+4;
   return pill(cx,a.y+a.h+dy+z<R.H+14?a.y+a.h+dy:a.y-dy-z>-14?a.y-dy:a.y+a.h-dy,w,z)+pill(a.x+a.w+dx*2<R.W+14?a.x+a.w+dx:a.x-dx*2>-14?a.x-dx:a.x+a.w-dx,cy,h,z); }
 
+// 방 안에서 벽과 가장 멀리 떨어진 자리. 이름을 여기에 적는다
+function heart(pts){ const [[x0,x1],[y0,y1]]=sizeOf(pts), E=edgesOf(pts); let best=[(x0+x1)/2,(y0+y1)/2,0]; for(let j=1;j<24;j++) for(let i=1;i<24;i++){ const x=x0+(x1-x0)*i/24, y=y0+(y1-y0)*j/24; if(!inPoly(pts,x,y)) continue; const d=Math.min(...E.map(e=>{ const t=Math.max(0,Math.min(e.len,(x-e.a[0])*e.u[0]+(y-e.a[1])*e.u[1])); return Math.hypot(e.a[0]+e.u[0]*t-x,e.a[1]+e.u[1]*t-y); })); if(d>best[2]+.5) best=[x,y,d]; } return best; }
+
 function draw(svg,R,S,o={}){
   const {W,H}=R, id=svg.id, plan=o.mode==='plan', items=S.items||[], live=o.live, fs=o.fs=Math.max(W,H)/27;
   const [f,g,,tile]=FLOORS[S.floor||0], wallC=plan?INK:WALLS[S.wall||0][0], T=15, pad=o.shape?Math.max(84,fs*4.2):o.pad??(plan?64:T+3), far=o.shape?pad:plan&&o.pad==null?T+5:pad;
@@ -153,6 +156,8 @@ function draw(svg,R,S,o={}){
   if(plan) s+=`<path d="${reps(W/50-.01,k=>`M${(k+1)*50} 0V${H}`)}${reps(H/50-.01,k=>`M0 ${(k+1)*50}H${W}`)}" stroke="#2447b8" stroke-width="1" opacity=".16"/>`;
   else s+=`<path d="${line}" fill="none" stroke="#14204d1f" stroke-width="18"/>`+R.opens.map(p=>{ if(p.k!=='win') return ''; const n=walls(R)[p.side].n; return `<path transform="${frame(R,p.side)}" d="M${p.pos} 0h${p.len}l40 ${(Math.abs(n[0])>.7?W:H)*.42}h${-p.len}z" fill="#fff6c9" opacity=".36"/>`; }).join('');
   s+='</g>';
+  // 평면도 사진에서 찾은 방들. 누르면 그 방만 고른다
+  if(o.zones) s+=o.zones.map((z,k)=>`<path data-z="${k}" d="M${z.pts.map(p=>p.map(v=>+v.toFixed(1)).join(' ')).join('L')}z" fill="${z.fill}" fill-opacity="${z.off?.25:1}" ${z.on?`stroke="${RED}" stroke-width="${fs*.35}" stroke-linejoin="round"`:''}/>`).join('');
   const hand=o.edit||o.parts, E=o.shape?edgesOf(outline(R)):[]; // hand: 문, 창문, 욕실, 붙박이, 콘센트도 잡을 수 있는 화면
   // 모양을 고칠 때 벽을 잡는 자리. 문과 창문이 그 위에 와서 따로 잡힌다
   s+=E.map((w,k)=>{ const on=o.sel==='w'+k, d=`M${along(w,0).join(' ')}L${along(w,w.len).join(' ')}`; return `<g class="it" data-k="w${k}">${on?`<path d="${d}" stroke="${RED}" stroke-width="8"/>`:''}<path d="${d}" stroke="transparent" stroke-width="34"/></g>`; }).join('');
@@ -165,6 +170,7 @@ function draw(svg,R,S,o={}){
     const m=4, L=b.side%2?[b.side===1?b.x+m:b.x+b.w-m,b.y+b.pos,0,b.len]:[b.x+b.pos,b.side===2?b.y+m:b.y+b.h-m,b.len,0], wc=plan?`stroke="${INK}" stroke-width="1.6"`:'', low=b.side===0;
     s+=`<g ${key}>`+box(b.x,b.y,b.w,b.h,plan?'#eef2ff':'#cfe6f7',0)+box(b.x+m,b.y+m,b.w-2*m,b.h-2*m,'none',0,`stroke="${edge}" stroke-width="${2*m}"`)+`<path d="M${L[0]} ${L[1]}l${L[2]} ${L[3]}" stroke="${plan?'#fff':'#cfe6f7'}" stroke-width="${2*m+1}"/>`;
     const ty=low?b.y+14:b.y+b.h-62, tx=b.side===1?b.x+b.w-54:b.x+16, bx=b.side===1?b.x+16:b.x+b.w-60;
+    if(o.zones){ s+='</g>'; return; }
     s+=box(tx,ty,38,48,'#fff',14,wc)+box(tx+6,ty+20,26,20,plan?'none':'#e6ebfb',9,wc)+(b.w>=130?box(bx,low?b.y+14:b.y+b.h-46,40,30,'#fff',8,wc):'');
     s+=`<text x="${b.x+b.w/2}" y="${low?b.y+b.h-24:b.y+Math.min(46,b.h*.32)}" font-size="${Math.min(fs,18)}" text-anchor="middle" fill="${INK}">욕실</text></g>`; });
   if(o.cells){ const {nx,ny,go}=o.cells; let d=''; for(let y=0;y<ny;y++) for(let x=0;x<nx;x++) if(go[y*nx+x]){ let e=x; while(e<nx&&go[y*nx+e]) e++; d+=`M${x*5} ${y*5}h${(e-x)*5}v5h${(x-e)*5}z`; x=e; } s+=`<path d="${d}" fill="${plan?'#9cc0ff':'#b4d2ff'}" opacity="${plan?.6:.72}" pointer-events="none"/>`; }
@@ -180,6 +186,7 @@ function draw(svg,R,S,o={}){
   if(o.ends){ const p=o.ends, {u}=walls(R)[p.side]; for(const k of p.len<fs*2.6?[1]:[0,1]){ const f=(k?1:-1)*fs*.8; s+=knob('h'+(k+(Math.abs(u[0])>.7?4:6)),...at(R,p,p.pos+(k?p.len:0),-T/2),fs*.5,fs*1.4,0,u[0]*f,u[1]*f); } }
   if(o.shape) s+=E.map((w,k)=>knob('v'+k,...w.a,fs*.45,fs*1.3,o.sel==='v'+k)).join('');
   if(o.grip) s+=knob('h',...o.grip,fs*.55,fs*1.7);
+  if(o.zones) for(const z of o.zones){ if(z.off) continue; const [x,y,room]=heart(z.pts), f=Math.min(fs*1.9,room*.6), two=z.size&&room>f*1.4; if(f>fs*.5) s+=`<g pointer-events="none"><text x="${x}" y="${y+(two?-f*.12:f*.36)}" font-size="${f}" text-anchor="middle" fill="${INK}">${esc(z.name)}</text>${two?`<text x="${x}" y="${y+f*.95}" font-size="${f*.8}" text-anchor="middle" fill="${INK}">${z.size}</text>`:''}</g>`; }
   if(o.shape){ const z=fs*.95; // 벽마다 길이표를 달고, 길이표나 벽을 끌면 벽이 움직인다
     s+=E.map((w,k)=>{ const on=o.sel==='w'+k, t=Math.round(w.len), [x,y]=along(w,w.len/2,-(T+z*.9+Math.abs(w.n[0])*pillW(t,z)*.4)), pw=pillW(t,z); return `<g class="it" data-k="w${k}">${box(x-pw/2-6,y-z*1.2,pw+12,z*2.4,'transparent',0)}${pill(x,y,t,z,on?RED:INK)}</g>`; }).join(''); }
   putLayer(svg,s);

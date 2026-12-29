@@ -13,6 +13,8 @@ const Cloud=(()=>{ let pass={uid:'',id:'',till:0}; // 한 시간짜리 출입증
   const name=me=>`projects/${FIRE.project}/databases/(default)/documents/users/${me.uid}`;
   const ask=async(me,method,path,body,last)=>call(FIRE.data+path,{method,keepalive:!!last,headers:{Authorization:`Bearer ${await token(me)}`,...(body&&{'Content-Type':'application/json'})},...(body&&{body:JSON.stringify(body)})},body?.fields?60000:15000);
   return { join:door('signUp'), login:door('signInWithPassword'),
+    // 지금 비밀번호로 한 번 더 확인한 뒤 바꾼다. 그러면 다른 기기의 로그인은 풀리므로 이 기기의 출입증도 새로 받는다
+    async change(me,old,pw){ const j=await post(`${FIRE.auth}accounts:signInWithPassword?key=${FIRE.key}`,{email:me.email,password:old,returnSecureToken:true}), n=await post(`${FIRE.auth}accounts:update?key=${FIRE.key}`,{idToken:j.idToken,password:pw,returnSecureToken:true}); hold(me.uid,n.idToken||j.idToken,+(n.expiresIn||j.expiresIn)); return n.refreshToken||j.refreshToken; },
     // 비밀번호를 바꾸는 링크를 메일로 보낸다. 없는 이메일이어도 티를 내지 않는다
     async find(email){ try{ await post(`${FIRE.auth}accounts:sendOobCode?key=${FIRE.key}`,{requestType:'PASSWORD_RESET',email},{'X-Firebase-Locale':'ko'}); }catch(e){ if(e.code!=='EMAIL_NOT_FOUND') throw e; } },
     // 평면도 사진은 방과 따로, 사진마다 한 장씩 둔다
