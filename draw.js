@@ -3,11 +3,11 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const box=(x,y,w,h,f,r=1.5,more='')=>`<rect x="${x}" y="${y}" width="${Math.max(0,w)}" height="${Math.max(0,h)}" rx="${r}" fill="${f}" ${more}/>`;
 const circ=(x,y,r,f,more='')=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" ${more}/>`;
 const reps=(n,f)=>[...Array(Math.max(0,n|0))].map((_,k)=>f(k)).join('');
-const WOOD='#c98d4f', DARK='#8f5f30', INK='#14204d', RED='#e5383b';
+const WOOD='#c98d4f', DARK='#8f5f30', INK='#2b2622', RED='#e5383b';
 
 const HEART='M.5 .97C.12 .66 0 .47 0 .28C0 .11 .13 .02 .26 .02C.37 .02 .46 .09 .5 .19C.54 .09 .63 .02 .74 .02C.87 .02 1 .11 1 .28C1 .47 .88 .66 .5 .97z';
 function art(t,c,W,H){
-  const w=W/3,h=H/3,sh='#14204d22',base=(f,r=2)=>box(.6,.6,w-1.2,h-1.2,f,r);
+  const w=W/3,h=H/3,sh='#2b262222',base=(f,r=2)=>box(.6,.6,w-1.2,h-1.2,f,r);
   const doors=n=>reps(n-1,k=>box(w*(k+1)/n-.3,1,.6,h-2,sh,0))+reps(n,k=>box(w*(k+.5)/n-2,h-2.2,4,1.2,DARK,.6));
   const pillows=(y,ph)=>w>46?box(4,y,w/2-6,ph,'#e8ecf7',3)+box(w/2+2,y,w/2-6,ph,'#e8ecf7',3):box(4,y,w-8,ph,'#e8ecf7',3);
   const plate=(x,y,f)=>circ(x,y,4.4,'#fff')+circ(x,y,2.6,f);
@@ -18,7 +18,7 @@ function art(t,c,W,H){
     case 'night': return base(c)+box(2.2,2.2,w-4.4,h-5.6,'#ffffff33',1.2)+box(w/2-2,h-2.2,4,1.2,DARK,.6);
     case 'desk': case 'sdesk': return base(WOOD)+box(2,2,w-4,h-4,c)+box(w/2-7,3,14,3,INK,.8)+box(w/2-6,h/2,12,4,'#aeb8d8',1);
     case 'vanity': return base(c)+box(w/2-7,1.4,14,3,'#cfe6f7',1)+box(w/2-2,h-2.2,4,1.2,DARK,.6);
-    case 'chair': return box(w*.15,h*.2,w*.7,h*.7,c,5)+box(w*.17,h*.07,w*.66,h*.25,c,2.5)+box(w*.17,h*.07,w*.66,h*.25,'#14204d33',2.5);
+    case 'chair': return box(w*.15,h*.2,w*.7,h*.7,c,5)+box(w*.17,h*.07,w*.66,h*.25,c,2.5)+box(w*.17,h*.07,w*.66,h*.25,'#2b262233',2.5);
     case 'table': return base(c,3)+box(2.4,2.4,w-4.8,h-4.8,'#ffffff33',2)+box(w/2-.4,1,.8,h-2,sh,0);
     case 'rtable': return `<ellipse cx="${w/2}" cy="${h/2}" rx="${w/2-.6}" ry="${h/2-.6}" fill="${c}"/><ellipse cx="${w/2}" cy="${h/2}" rx="${w/2-3}" ry="${h/2-3}" fill="#ffffff33"/>`;
     case 'sofa': return base(c,5)+box(2,2,w-4,8,sh,3)+box(2,8,6,h-11,sh,3)+box(w-8,8,6,h-11,sh,3)+box(w/2-.4,10,.8,h-13,sh,0);
@@ -93,13 +93,13 @@ function piece(i,o,key,on){
   let s=`<g ${key!=null?`class="it" data-k="${key}"`:''} transform="translate(${i.x} ${i.y})" ${o.ghost&&on?'opacity=".45"':''}>`;
   if(!plan&&!d.under) s+=t_shadow(i,a);
   if(key!=null) s+=box(-grow,-grow,a.w+2*grow,a.h+2*grow,'transparent',0);
-  s+=`<g transform="${spin(i.w,i.h,i.r)}">`+(plan?symbol(i.t,i.w,i.h,on?'#fff3bf':d.under?'#f3f6ff':'#fff'):`<g transform="scale(3)">${art(i.t,COLORS[i.c]||'#fff',i.w,i.h)}</g>`);
+  s+=`<g transform="${spin(i.w,i.h,i.r)}">`+(plan?symbol(i.t,i.w,i.h,on?'#fff3bf':d.under?'#f7f2ea':'#fff'):`<g transform="scale(3)">${art(i.t,COLORS[i.c]||'#fff',i.w,i.h)}</g>`);
   if(on) s+=box(-3,-3,i.w+6,i.h+6,'none',6,`stroke="${RED}" stroke-width="4"`)+(d.any||d.under||d.decor?'':`<path d="M${i.w/2-10} ${i.h+5}h20l-10 13z" fill="${RED}"/>`);
   s+='</g>';
-  if(plan&&!o.bare) s+=tag(label(i),a,o.fs,key!=null||d.fix?`${a.w}×${a.h}`:'');
+  if(plan&&(!o.bare||o.names)) s+=tag(label(i),a,o.fs,!o.bare&&(key!=null||d.fix)?`${a.w}×${a.h}`:'');
   return s+'</g>';
 }
-const t_shadow=(i,a)=>['rtable','bean','lamp','plant','cat','moon','petal','shell'].includes(i.t)?`<ellipse cx="${a.w/2+4}" cy="${a.h/2+5}" rx="${a.w/2-1}" ry="${a.h/2-1}" fill="#14204d2e"/>`:box(4,5,a.w,a.h,'#14204d2e',8);
+const t_shadow=(i,a)=>['rtable','bean','lamp','plant','cat','moon','petal','shell'].includes(i.t)?`<ellipse cx="${a.w/2+4}" cy="${a.h/2+5}" rx="${a.w/2-1}" ry="${a.h/2-1}" fill="#2b26222e"/>`:box(4,5,a.w,a.h,'#2b26222e',8);
 function tag(name,a,fs,dim){
   const wide=t=>[...t].reduce((n,c)=>n+(c.charCodeAt(0)>255?.95:.58),0), turn=a.h>a.w*1.5&&wide(name)*fs>a.w-6, L=turn?a.h:a.w, T=turn?a.w:a.h;
   const f=Math.min(fs,(L-6)/wide(name),T*.8), two=dim&&T>f*2.5&&wide(dim)*f*.85<L-4; if(f<fs*.42) return '';
@@ -116,7 +116,7 @@ function gaps(R,items,it,skip,fs){
   const l=Math.max(...X0.filter(v=>v<=a.x+e),...V.filter(o=>o.x+o.w<=a.x).map(o=>o.x+o.w)), r=Math.min(...X0.filter(v=>v>=a.x+a.w-e),...V.filter(o=>o.x>=a.x+a.w).map(o=>o.x)), u=Math.max(...Y0.filter(v=>v<=a.y+e),...Q.filter(o=>o.y+o.h<=a.y).map(o=>o.y+o.h)), b=Math.min(...Y0.filter(v=>v>=a.y+a.h-e),...Q.filter(o=>o.y>=a.y+a.h).map(o=>o.y));
   return [[l,my,a.x,my],[a.x+a.w,my,r,my],[mx,u,mx,a.y],[mx,a.y+a.h,mx,b]].map(([x,y,X,Y])=>{ const d=Math.round(X-x+Y-y); return !(d>=5&&d<2000)?'':ruler(x,y,X,Y,d,fs*.9,RED); }).join('');
 }
-const ruler=(x,y,X,Y,d,fs,c=INK)=>{ const v=x===X; return `<g pointer-events="none"><path d="M${x} ${y}L${X} ${Y}${v?`M${x-6} ${y}h12M${X-6} ${Y}h12`:`M${x} ${y-6}v12M${X} ${Y-6}v12`}" stroke="${c}" stroke-width="2" fill="none"/><text x="${(x+X)/2}" y="${(y+Y)/2+fs*.36}" font-size="${fs}" ${c==='#fff'?'text-anchor="middle" fill="#fff" stroke="var(--bg)" stroke-width="10" paint-order="stroke"':HALO.replace(INK,c)}>${d}</text></g>`; };
+const OUT='var(--on)', ruler=(x,y,X,Y,d,fs,c=INK)=>{ const v=x===X; return `<g pointer-events="none"><path d="M${x} ${y}L${X} ${Y}${v?`M${x-6} ${y}h12M${X-6} ${Y}h12`:`M${x} ${y-6}v12M${X} ${Y-6}v12`}" stroke="${c}" stroke-width="2" fill="none"/><text x="${(x+X)/2}" y="${(y+Y)/2+fs*.36}" font-size="${fs}" ${c===OUT?'text-anchor="middle" fill="var(--on)" stroke="var(--bg)" stroke-width="10" paint-order="stroke"':HALO.replace(INK,c)}>${d}</text></g>`; };
 
 // 끄는 동안에는 손가락이 닿은 원래 요소를 지우지 않고 숨겨 둔다 (휴대폰에서 끌기가 끊기지 않게)
 function putLayer(svg,html){ let L=svg.querySelector('g.layer:not(.held)'); if(!L){ L=document.createElementNS('http://www.w3.org/2000/svg','g'); L.setAttribute('class','layer'); svg.prepend(L); } L.innerHTML=html; }
@@ -144,7 +144,7 @@ function heart(pts){ const [[x0,x1],[y0,y1]]=sizeOf(pts), E=edgesOf(pts); let be
 
 function draw(svg,R,S,o={}){
   const {W,H}=R, id=svg.id, plan=o.mode==='plan', items=S.items||[], live=o.live, fs=o.fs=Math.max(W,H)/27;
-  const [f,g,,tile]=FLOORS[S.floor||0], wallC=plan?INK:WALLS[S.wall||0][0], T=15, pad=o.shape?Math.max(84,fs*4.2):o.pad??(plan?64:T+3), far=o.shape?pad:plan&&o.pad==null?T+5:pad;
+  const [f,g,,tile]=FLOORS[S.floor||0], wallC=plan?INK:WALLS[S.wall||0][0], T=15, half=fs*.33*String(Math.max(W,H)).length+4, side=Math.max(24,half+3), pad=o.shape?Math.max(84,fs*4.2):o.pad??(plan?Math.max(64,T+side+half):T+3), far=o.shape?pad:plan&&o.pad==null?T+5:pad;
   svg.setAttribute('viewBox',`${-pad} ${-pad} ${W+pad+far} ${H+pad+far}`);
   const line=`M${outline(R).map(p=>p.map(v=>+v.toFixed(1)).join(' ')).join('L')}z`, P=o.edit&&S.photo&&R.pic, photo=op=>`<image href="${photoURL(S.photo.src)}" x="${R.pic.x}" y="${R.pic.y}" width="${R.pic.w}" height="${R.pic.h}" preserveAspectRatio="none" opacity="${op}" `;
   let s=`<defs><pattern id="${id}f" width="60" height="${tile?60:180}" patternUnits="userSpaceOnUse">${box(0,0,60,180,f,0)}<path d="${tile?'M0 0H60M0 0V60':'M0 0V180M30 0V180M0 1H30M30 91H60'}" stroke="${g}" stroke-width="2"/></pattern><clipPath id="${id}r"><path d="${line}"/></clipPath></defs>`;
@@ -153,8 +153,8 @@ function draw(svg,R,S,o={}){
   s+=`<path d="${line}" fill="none" stroke="${wallC}" stroke-width="${2*T}" stroke-linejoin="${plan?'miter':'round'}" ${o.shape&&P?'opacity=".6"':''}/><path d="${line}" fill="${plan?'#fff':`url(#${id}f)`}" ${o.shape&&P?'opacity=".35"':''}/>`;
   if(P&&!o.shape) s+=photo(.6)+`clip-path="url(#${id}r)"/>`;
   s+=`<g clip-path="url(#${id}r)">`;
-  if(plan) s+=`<path d="${reps(W/50-.01,k=>`M${(k+1)*50} 0V${H}`)}${reps(H/50-.01,k=>`M0 ${(k+1)*50}H${W}`)}" stroke="#2447b8" stroke-width="1" opacity=".16"/>`;
-  else s+=`<path d="${line}" fill="none" stroke="#14204d1f" stroke-width="18"/>`+R.opens.map(p=>{ if(p.k!=='win') return ''; const n=walls(R)[p.side].n; return `<path transform="${frame(R,p.side)}" d="M${p.pos} 0h${p.len}l40 ${(Math.abs(n[0])>.7?W:H)*.42}h${-p.len}z" fill="#fff6c9" opacity=".36"/>`; }).join('');
+  if(plan) s+=`<path d="${reps(W/50-.01,k=>`M${(k+1)*50} 0V${H}`)}${reps(H/50-.01,k=>`M0 ${(k+1)*50}H${W}`)}" stroke="#8a7a66" stroke-width="1" opacity=".2"/>`;
+  else s+=`<path d="${line}" fill="none" stroke="#2b26221f" stroke-width="18"/>`+R.opens.map(p=>{ if(p.k!=='win') return ''; const n=walls(R)[p.side].n; return `<path transform="${frame(R,p.side)}" d="M${p.pos} 0h${p.len}l40 ${(Math.abs(n[0])>.7?W:H)*.42}h${-p.len}z" fill="#fff6c9" opacity=".36"/>`; }).join('');
   s+='</g>';
   // 평면도 사진에서 찾은 방들. 누르면 그 방만 고른다
   if(o.zones) s+=o.zones.map((z,k)=>`<path data-z="${k}" d="M${z.pts.map(p=>p.map(v=>+v.toFixed(1)).join(' ')).join('L')}z" fill="${z.fill}" fill-opacity="${z.off?.25:1}" ${z.on?`stroke="${RED}" stroke-width="${fs*.35}" stroke-linejoin="round"`:''}/>`).join('');
@@ -163,24 +163,24 @@ function draw(svg,R,S,o={}){
   s+=E.map((w,k)=>{ const on=o.sel==='w'+k, d=`M${along(w,0).join(' ')}L${along(w,w.len).join(' ')}`; return `<g class="it" data-k="w${k}">${on?`<path d="${d}" stroke="${RED}" stroke-width="8"/>`:''}<path d="${d}" stroke="transparent" stroke-width="34"/></g>`; }).join('');
   R.opens.forEach((p,k)=>{ const on=o.sel==='o'+k, c=on?RED:plan?INK:'#fff', hold=hand?box(p.pos,-T-8,p.len,T+30,'transparent',0):'';
     s+=`<g ${hand?`class="it" data-k="o${k}"`:''} transform="${frame(R,p.side)}" ${o.ghost&&on?'opacity=".45"':''}>${hold}`+(p.k==='win'
-      ? box(p.pos,-T,p.len,T,plan?'#fff':'#8fd0f5',0)+(plan?`<path d="M${p.pos} ${-T+1}h${p.len}M${p.pos} ${-T/2}h${p.len}M${p.pos} -1h${p.len}M${p.pos} ${-T}v${T}M${p.pos+p.len} ${-T}v${T}" stroke="${on?RED:'#2447b8'}" stroke-width="${on?4:2}"/>`:box(p.pos,-9,p.len,2.4,'#fff',0)+(on?box(p.pos,-T+1.5,p.len,T-3,'none',0,`stroke="${RED}" stroke-width="4"`):''))
+      ? box(p.pos,-T,p.len,T,plan?'#fff':'#8fd0f5',0)+(plan?`<path d="M${p.pos} ${-T+1}h${p.len}M${p.pos} ${-T/2}h${p.len}M${p.pos} -1h${p.len}M${p.pos} ${-T}v${T}M${p.pos+p.len} ${-T}v${T}" stroke="${on?RED:'#4b7f9e'}" stroke-width="${on?4:2}"/>`:box(p.pos,-9,p.len,2.4,'#fff',0)+(on?box(p.pos,-T+1.5,p.len,T-3,'none',0,`stroke="${RED}" stroke-width="4"`):''))
       : box(p.pos,-T,p.len,T+1,plan?'#fff':f,0)+`<path d="M${p.pos} 0v${p.len}a${p.len} ${p.len} 0 0 0 ${p.len} ${-p.len}" fill="${plan?'none':'#ffffff30'}" stroke="${c}" stroke-width="${on?4:2}"/>`)+'</g>'; });
   R.blocks.forEach((b,k)=>{ const on=o.sel==='b'+k, key=(hand?`class="it" data-k="b${k}" `:'')+(P?`opacity="${o.shape?.6:.72}"`:o.ghost&&on?'opacity=".45"':''), edge=on?RED:wallC;
-    if(b.k==='wall') { s+=`<g ${key}>`+box(b.x,b.y,b.w,b.h,on?RED:wallC,0)+(plan?'':box(b.x,b.y+b.h,b.w,5,'#14204d22',0))+'</g>'; return; }
+    if(b.k==='wall') { s+=`<g ${key}>`+box(b.x,b.y,b.w,b.h,on?RED:wallC,0)+(plan?'':box(b.x,b.y+b.h,b.w,5,'#2b262222',0))+'</g>'; return; }
     const m=4, L=b.side%2?[b.side===1?b.x+m:b.x+b.w-m,b.y+b.pos,0,b.len]:[b.x+b.pos,b.side===2?b.y+m:b.y+b.h-m,b.len,0], wc=plan?`stroke="${INK}" stroke-width="1.6"`:'', low=b.side===0;
-    s+=`<g ${key}>`+box(b.x,b.y,b.w,b.h,plan?'#eef2ff':'#cfe6f7',0)+box(b.x+m,b.y+m,b.w-2*m,b.h-2*m,'none',0,`stroke="${edge}" stroke-width="${2*m}"`)+`<path d="M${L[0]} ${L[1]}l${L[2]} ${L[3]}" stroke="${plan?'#fff':'#cfe6f7'}" stroke-width="${2*m+1}"/>`;
+    s+=`<g ${key}>`+box(b.x,b.y,b.w,b.h,plan?'#e8eff1':'#cfe6f7',0)+box(b.x+m,b.y+m,b.w-2*m,b.h-2*m,'none',0,`stroke="${edge}" stroke-width="${2*m}"`)+`<path d="M${L[0]} ${L[1]}l${L[2]} ${L[3]}" stroke="${plan?'#fff':'#cfe6f7'}" stroke-width="${2*m+1}"/>`;
     const ty=low?b.y+14:b.y+b.h-62, tx=b.side===1?b.x+b.w-54:b.x+16, bx=b.side===1?b.x+16:b.x+b.w-60;
     if(o.zones){ s+='</g>'; return; }
     s+=box(tx,ty,38,48,'#fff',14,wc)+box(tx+6,ty+20,26,20,plan?'none':'#e6ebfb',9,wc)+(b.w>=130?box(bx,low?b.y+14:b.y+b.h-46,40,30,'#fff',8,wc):'');
     s+=`<text x="${b.x+b.w/2}" y="${low?b.y+b.h-24:b.y+Math.min(46,b.h*.32)}" font-size="${Math.min(fs,18)}" text-anchor="middle" fill="${INK}">욕실</text></g>`; });
-  if(o.cells){ const {nx,ny,go}=o.cells; let d=''; for(let y=0;y<ny;y++) for(let x=0;x<nx;x++) if(go[y*nx+x]){ let e=x; while(e<nx&&go[y*nx+e]) e++; d+=`M${x*5} ${y*5}h${(e-x)*5}v5h${(x-e)*5}z`; x=e; } s+=`<path d="${d}" fill="${plan?'#9cc0ff':'#b4d2ff'}" opacity="${plan?.6:.72}" pointer-events="none"/>`; }
+  if(o.cells){ const {nx,ny,go}=o.cells; let d=''; for(let y=0;y<ny;y++) for(let x=0;x<nx;x++) if(go[y*nx+x]){ let e=x; while(e<nx&&go[y*nx+e]) e++; d+=`M${x*5} ${y*5}h${(e-x)*5}v5h${(x-e)*5}z`; x=e; } s+=`<path d="${d}" fill="${plan?'#a9cbe0':'#bcd8ea'}" opacity="${plan?.6:.72}" pointer-events="none"/>`; }
   R.opens.forEach(p=>{ if(p.k!=='door') return; const [x,y]=at(R,p,p.pos+p.len/2,-7.5); s+=`<text x="${x}" y="${y+4.6}" font-size="13" text-anchor="middle" fill="${INK}" pointer-events="none">문</text>`; });
   const layer=k=>def(items[k]).under?0:1, idx=items.map((_,k)=>k).sort((a,b)=>layer(a)-layer(b));
   s+=R.fixed.map((i,k)=>piece(i,o,hand?'f'+k:null,o.sel==='f'+k)).join('')+idx.map(k=>piece(items[k],o,live?k:null,live&&k===o.sel)).join('');
   // 콘센트는 벽 속에 그려서 가구에 가려지지 않는다
   (R.outs||[]).forEach((p,k)=>{ const n=stick(R,p)?.n||[0,0], on=o.sel==='p'+k; s+=`<g ${hand?`class="it" data-k="p${k}"`:'pointer-events="none"'} transform="translate(${p.x-n[0]*7} ${p.y-n[1]*7})">${hand?circ(o.live?-n[0]*12:0,o.live?-n[1]*12:0,o.shape?12:20,'transparent'):''}${circ(0,0,8,on?RED:'#fff',`stroke="${on?'#fff':INK}" stroke-width="2"`)}<path d="M-2.6 -2.6v5.2M2.6 -2.6v5.2" stroke="${on?'#fff':INK}" stroke-width="2" stroke-linecap="round"/></g>`; });
   for(const {path,len} of o.cords||[]){ const c=len>CORD?RED:'#1d7f4e', d='M'+path.map(p=>p.join(' ')).join('L'), m=path[path.length>>1]; s+=`<g fill="none" stroke-linejoin="round" stroke-linecap="round" pointer-events="none"><path d="${d}" stroke="#fff" stroke-width="8"/><path d="${d}" stroke="${c}" stroke-width="4" ${len>CORD?'stroke-dasharray="9 8"':''}/></g>`+(len>20?pill(...m,len+'cm',fs*.8,c):''); }
-  if(plan&&!o.bare&&!o.shape){ const q=-T-24, z=fs*1.05; s+=ruler(0,q,W,q,W,z,'#fff')+ruler(q,0,q,H,H,z,'#fff'); if(live&&items[o.sel]&&!o.size&&!o.cords?.length) s+=gaps(R,items,items[o.sel],o.sel,fs); }
+  if(plan&&!o.bare&&!o.shape){ const q=-T-Math.max(24,fs*.8), v=-T-side, z=fs*1.05; s+=ruler(0,q,W,q,W,z,OUT)+ruler(v,0,v,H,H,z,OUT); if(live&&items[o.sel]&&!o.size&&!o.cords?.length) s+=gaps(R,items,items[o.sel],o.sel,fs); }
   if(o.size) s+=o.size.len&&o.size.k!=='bath'?pill(...at(R,o.size,o.size.pos+o.size.len/2,fs*1.3),`${o.size.len}cm`,fs*.95):sizeTags(R,o.size,fs);
   if(o.pull) s+=pulls(o.pull.box,fs,o.pull);
   if(o.ends){ const p=o.ends, {u}=walls(R)[p.side]; for(const k of p.len<fs*2.6?[1]:[0,1]){ const f=(k?1:-1)*fs*.8; s+=knob('h'+(k+(Math.abs(u[0])>.7?4:6)),...at(R,p,p.pos+(k?p.len:0),-T/2),fs*.5,fs*1.4,0,u[0]*f,u[1]*f); } }

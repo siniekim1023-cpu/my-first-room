@@ -3,11 +3,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>나의 자취방</title>
 <meta name="claude:search" content="원룸에 가구를 배치하는 공간디자인 게임이자 방 꾸미기 도구. 방 연습하기에서는 랜덤으로 나온 원룸과 투룸에 가구를 놓고 자취 유형을 본다. 나의 방에서는 평면도 사진에서 방과 벽, 문, 창문을 찾아 실제 크기로 만들고 내 가구를 cm 단위로 추가해 진짜 내 방과 드림룸을 꾸민 뒤 이미지로 저장한다. 홈, 나의 방, 가구점, 마이페이지로 나뉜 세로 앱 화면. 인테리어 게임, 이사 배치도, room planner.">
-<meta name="theme-color" content="#2447b8">
+<meta name="theme-color" content="#ece4d8">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="나의 자취방">
 <link rel="manifest" href="app.webmanifest"><link rel="icon" type="image/png" href="icon-180.png"><link rel="apple-touch-icon" href="icon-180.png">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="style.css?v=12"></head><body>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="style.css?v=13"></head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
   <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11.200L12 4.500l8 6.700V19a1 1 0 0 1-1 1h-4.500v-5.500h-5V20H5a1 1 0 0 1-1-1z"/></symbol>
   <symbol id="i-room" viewBox="0 0 24 24"><path d="M10.500 20H4V4h16v16h-4.500M4 13h6.500M14.500 4v6.500M10.500 20a5 5 0 0 1 5-5v5"/></symbol>
@@ -77,7 +77,7 @@
   <div id="yMore" class="rows"><button id="yPass" class="row"><svg class="i"><use href="#i-key"/></svg><span>비밀번호 변경</span><svg class="i"><use href="#i-next"/></svg></button>
     <button id="yOut" class="row"><svg class="i"><use href="#i-out"/></svg><span>로그아웃</span></button>
     <button id="yDrop" class="row bad"><svg class="i"><use href="#i-del"/></svg><span>계정 지우기</span></button></div>
-  <small>버전 12</small>
+  <small>버전 13</small>
 </main>
 
 <main id="purse" hidden>
@@ -132,13 +132,15 @@
 
 <main id="fit" class="work" hidden>
   <header><button id="fNo" class="back" aria-label="사진 넣기 취소"><svg class="i"><use href="#i-back"/></svg></button><h2>사진에서 찾은 방</h2><button id="fGo" class="main">방 만들기</button></header>
-  <section class="stage"><div class="bar2"><button id="fPhoto" class="glass" aria-pressed="false">사진과 비교</button><button id="fBox" class="glass">직접 맞추기</button></div><svg id="fPic" tabindex="0" aria-label="사진에서 찾은 집 구조"></svg></section>
+  <section class="stage"><div class="bar2"><div id="fKind" class="seg" role="group" aria-label="만들 곳"><button data-m="one">집 전체</button><button data-m="mine">내 방만</button></div><div class="steps"><button id="fPhoto" class="glass" aria-pressed="false">사진 비교</button><button id="fBox" class="glass">직접 맞추기</button></div></div><svg id="fPic" tabindex="0" aria-label="사진에서 찾은 집 구조"></svg></section>
   <aside>
     <p id="fSay" class="say" aria-live="polite"></p>
-    <div id="fRooms" class="chips strip" role="group" aria-label="꾸밀 곳"></div>
-    <div class="fields three"><label>가로 (cm)<input id="fW" type="number" inputmode="numeric"></label><label>세로 (cm)<input id="fH" type="number" inputmode="numeric"></label><label>넓이 (평)<input id="fP" type="number" inputmode="decimal" step="0.1"></label></div>
-    <p id="fSize"></p>
-    <small>방 안쪽 크기예요. 하나만 넣으면 나머지는 사진 비율대로 계산돼요. 3600처럼 mm로 적힌 숫자도 그대로 넣으면 돼요.</small>
+    <div id="fRooms" class="chips strip" role="group" aria-label="내 방 고르기"></div>
+    <div id="fThings" class="chips" role="group" aria-label="집 안에 있는 것"></div>
+    <p class="note">사진 인식은 100% 정확하지 않아요. 사진과 비교해 보고, 틀린 곳은 만든 뒤에 손으로 고쳐 주세요.</p>
+    <div class="size"><h3>크기 <b id="fHow"></b></h3><p id="fSize"></p></div>
+    <div class="fields"><label id="fLW">가로 (cm)<input id="fW" type="number" inputmode="numeric"></label><label id="fLH">세로 (cm)<input id="fH" type="number" inputmode="numeric"></label><label id="fLP">넓이 (평)<input id="fP" type="number" inputmode="decimal" step="0.1"></label><label id="fLA">집 전용면적 (㎡)<input id="fA" type="number" inputmode="decimal" step="0.1"></label></div>
+    <details><summary>크기를 모르겠어요</summary><ol><li>한쪽 벽만 재서 가로나 세로에 적어 주세요. 줄자가 없으면 아이폰 '측정' 앱으로도 잴 수 있어요.</li><li>계약서나 부동산 앱에 나온 전용면적(㎡)을 적어도 돼요. 발코니는 전용면적에 들어가지 않아서 조금 다를 수 있어요.</li><li>둘 다 모르면 지금 크기로 만들고 나중에 고쳐도 돼요.</li></ol></details>
     <small id="fKeep"></small>
   </aside>
 </main>
@@ -159,7 +161,7 @@
       </div>
       <div class="go"><button id="eRot" class="soft"></button><button id="eDel" class="soft">빼기</button></div>
     </div>
-    <div class="go"><label id="ePhoto" class="file"><span>평면도 사진 넣기</span><input id="eFile" type="file" accept="image/*"></label><button id="eNoPhoto" class="soft" hidden>사진 빼기</button></div>
+    <div id="ePhoto"><h3>평면도 사진 넣기</h3><div class="pair"><button data-m="one"><b>원룸·투룸</b><span>집 전체를 만들고 욕실, 부엌, 세탁기 자리도 찾아요.</span></button><button data-m="mine"><b>가족과 사는 집</b><span>여러 방 가운데 내 방만 골라서 만들어요.</span></button></div><input id="eFile" type="file" accept="image/*" hidden><small>사진 인식은 100% 정확하지 않아요. 틀린 곳은 손으로 고칠 수 있어요.</small><button id="eNoPhoto" class="soft" hidden>사진 빼기</button></div>
     <div><h3>구조 더하기</h3><div id="eAdd" class="chips"></div></div>
     <div id="eShape"><h3>방 모양</h3><div id="shapes" class="chips"></div><button id="shapeGo" class="soft"></button></div>
     <div class="fields">
@@ -236,6 +238,7 @@
   <p id="mMsg" aria-live="polite">가로는 앞에서 봤을 때의 폭, 깊이는 벽에서 튀어나오는 길이예요.</p>
   <div class="go"><button type="button" id="mNo" class="soft">취소</button><button type="button" id="mDel" class="soft">목록에서 지우기</button><button id="mOk" class="main"></button></div>
 </form></dialog>
-<script src="data.js?v=12"></script><script src="shape.js?v=12"></script><script src="check.js?v=12"></script><script src="plan.js?v=12"></script><script src="rooms.js?v=12"></script>
-<script src="draw.js?v=12"></script><script src="account.js?v=12"></script><script src="game.js?v=12"></script>
+<script src="data.js?v=13"></script><script src="shape.js?v=13"></script><script src="check.js?v=13"></script><script src="plan.js?v=13"></script><script src="rooms.js?v=13"></script>
+<script src="inside.js?v=13"></script>
+<script src="draw.js?v=13"></script><script src="account.js?v=13"></script><script src="game.js?v=13"></script>
 </body></html>
